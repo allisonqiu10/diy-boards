@@ -1,0 +1,53 @@
+import { createStore, del, get, set, values } from 'idb-keyval';
+import type { Board } from './types';
+import { sampleBoards } from './seed';
+
+/*
+ * Boards live in IndexedDB in this browser only. Uploaded photos are stored
+ * inside the board as compressed data URLs, so a board is one self-contained
+ * record — like a physical board, it exists in one place.
+ */
+const db = createStore('pinned-scrapboards', 'boards');
+const SEEDED = 'pinned:seeded:v7';
+
+async function ensureSeeded() {
+  if (!localStorage.getItem(SEEDED)) await restoreSamples();
+}
+
+export async function listBoards(): Promise<Board[]> {
+  await ensureSeeded();
+  const all = (await values(db)) as Board[];
+  return all.sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export const getBoard = async (id: string) => {
+  await ensureSeeded();
+  return get<Board>(id, db);
+};
+export const saveBoard = (b: Board) => set(b.id, b, db);
+export const deleteBoard = (id: string) => del(id, db);
+
+export async function restoreSamples() {
+  for (const b of sampleBoards()) await set(b.id, b, db);
+  localStorage.setItem(SEEDED, '1');
+}
+
+/** Downscale an uploaded photo so a board stays small enough to keep. */
+export function readPhoto(file: File): Promise<{ src: string; aspect: number }> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const max = 1400;
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve({ src: c.toDataURL('image/jpeg', 0.85), aspect: img.width / img.height });
+    };
+    img.onerror = () => reject(new Error(`Couldn't read ${file.name}`));
+    img.src = url;
+  });
+}
