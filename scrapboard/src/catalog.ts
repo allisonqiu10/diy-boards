@@ -1,6 +1,7 @@
 import type { Attach, PhotoFormat, Surface, TapePattern } from './types';
 
-export const P = '/assets/photos/';
+/** Works both at the site root (dev) and under /info-303-project/ (GitHub Pages). */
+export const P = `${import.meta.env.BASE_URL}assets/photos/`;
 
 export interface StickerDef {
   src: string;
@@ -9,7 +10,7 @@ export interface StickerDef {
   bw: number;
 }
 
-const PIN = '/assets/pins/';
+const PIN = `${import.meta.env.BASE_URL}assets/pins/`;
 
 /** Ways to hang something up. The shiny ones are the old "Shiny" stickers. */
 export const HANGERS: { id: Attach; label: string; img?: string }[] = [

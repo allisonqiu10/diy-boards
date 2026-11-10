@@ -8,7 +8,7 @@ export const BOARD_H = 24 * PX_PER_IN;
 export const FRAME = 26;
 
 /** The camera frame image, and where its screen sits (as fractions). */
-export const CAMERA = { src: '/assets/frames/camera.png', aspect: 900 / 514, screen: { left: 0.0944, top: 0.1304, width: 0.5933, height: 0.7879 } };
+export const CAMERA = { src: `${import.meta.env.BASE_URL}assets/frames/camera.png`, aspect: 900 / 514, screen: { left: 0.0944, top: 0.1304, width: 0.5933, height: 0.7879 } };
 
 export const MIN_SCALE = 0.45;
 export const MAX_SCALE = 2.4;

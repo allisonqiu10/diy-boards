@@ -6,10 +6,10 @@
    controls are pills.
    ================================================================ */
 
-@font-face { font-family: 'Filson Pro'; src: url('/fonts/FilsonProRegular.otf') format('opentype'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'Filson Pro'; src: url('/fonts/FilsonProMedium.otf') format('opentype'); font-weight: 500; font-display: swap; }
-@font-face { font-family: 'Filson Pro'; src: url('/fonts/FilsonProBold.otf') format('opentype'); font-weight: 700; font-display: swap; }
-@font-face { font-family: 'Dry Whiteboard Marker'; src: url('/fonts/DryWhiteboardMarker-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Filson Pro'; src: url('./fonts/FilsonProRegular.otf') format('opentype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Filson Pro'; src: url('./fonts/FilsonProMedium.otf') format('opentype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Filson Pro'; src: url('./fonts/FilsonProBold.otf') format('opentype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Dry Whiteboard Marker'; src: url('./fonts/DryWhiteboardMarker-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
 
 :root {
   --paper: #FFFFFF;
