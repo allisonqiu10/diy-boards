@@ -6,7 +6,19 @@ A working prototype for the Writing Across Media remediation project: a physical
 
 **Short answer:** the app keeps the *board*, a defined physical object with real proportions, and gives up the *material*: anything can be resized, turned over, rearranged and undone. Selection, the step that gave the physical board its meaning, happens on purpose. Photos go into a **memory box** first, and only the ones you choose get pinned up.
 
+**Live prototype:** <https://allisonqiu10.github.io/info-303-site/>
+
 ---
+
+## Publish an update to the live site
+
+The source repo (`info-303-project`) is private. The live site is deployed from a separate public repo (`info-303-site`) that holds only a clean snapshot of the current files. After committing your changes, run this from the `info 303` folder:
+
+```bash
+./scripts/publish-site.sh
+```
+
+GitHub Actions rebuilds the site, and it's live a minute or two later.
 
 ## Run it
 
