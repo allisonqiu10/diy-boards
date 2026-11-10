@@ -1,9 +1,10 @@
-export type Attach = 'pin' | 'tape' | 'corners' | 'none';
-export type PhotoFormat = 'print' | 'polaroid' | 'postcard';
+/** How something is held on the board. The shiny ones double as decoration. */
+export type Attach = 'pin' | 'heart' | 'star' | 'gem' | 'rhinestone' | 'bead' | 'clip' | 'clip-red' | 'tape' | 'corners' | 'none';
+export type PhotoFormat = 'print' | 'polaroid' | 'postcard' | 'camera';
 export type NotePaper = 'index' | 'sticky' | 'torn' | 'ticket';
 export type NoteFont = 'pen' | 'type' | 'print';
 export type TapePattern = 'peach' | 'sky' | 'butter' | 'lime' | 'kraft';
-export type Surface = 'cork' | 'linen' | 'kraft' | 'felt' | 'paper';
+export type Surface = 'sky' | 'cork' | 'linen' | 'kraft' | 'felt' | 'paper';
 
 interface Base {
   id: string;
@@ -26,6 +27,7 @@ interface Attachable {
 export interface PhotoEl extends Base, Attachable {
   type: 'photo';
   format: PhotoFormat;
+  /** empty string = an empty frame waiting for a photo */
   src: string;
   /** width / height of the source image */
   aspect: number;
@@ -35,6 +37,7 @@ export interface PhotoEl extends Base, Attachable {
 
 export interface StripEl extends Base, Attachable {
   type: 'strip';
+  /** empty strings are empty slots */
   srcs: string[];
   caption?: string;
 }
@@ -62,6 +65,14 @@ export interface TapeEl extends Base {
 }
 
 export type El = PhotoEl | StripEl | StickerEl | NoteEl | TapeEl;
+
+/** A sticker the user cut out of one of their own photos. */
+export interface UserSticker {
+  id: string;
+  src: string;
+  aspect: number;
+  createdAt: number;
+}
 
 export interface BoxPhoto {
   id: string;

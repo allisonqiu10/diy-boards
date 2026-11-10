@@ -1,5 +1,5 @@
 import { createStore, del, get, set, values } from 'idb-keyval';
-import type { Board } from './types';
+import type { Board, UserSticker } from './types';
 import { sampleBoards } from './seed';
 
 /*
@@ -8,7 +8,7 @@ import { sampleBoards } from './seed';
  * record — like a physical board, it exists in one place.
  */
 const db = createStore('pinned-scrapboards', 'boards');
-const SEEDED = 'pinned:seeded:v7';
+const SEEDED = 'pinned:seeded:v13';
 
 async function ensureSeeded() {
   if (!localStorage.getItem(SEEDED)) await restoreSamples();
@@ -25,9 +25,18 @@ export const getBoard = async (id: string) => {
   return get<Board>(id, db);
 };
 export const saveBoard = (b: Board) => set(b.id, b, db);
+
+/* Your stickers: one collection shared by every board. */
+const stickerDb = createStore('pinned-stickers', 'stickers');
+export const listStickers = async () => ((await values(stickerDb)) as UserSticker[]).sort((a, b) => b.createdAt - a.createdAt);
+export const saveSticker = (s: UserSticker) => set(s.id, s, stickerDb);
+export const deleteSticker = (id: string) => del(id, stickerDb);
 export const deleteBoard = (id: string) => del(id, db);
 
+const RETIRED = ['sample-spring', 'sample-nyc'];
+
 export async function restoreSamples() {
+  for (const id of RETIRED) await del(id, db);
   for (const b of sampleBoards()) await set(b.id, b, db);
   localStorage.setItem(SEEDED, '1');
 }

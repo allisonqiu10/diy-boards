@@ -17,11 +17,12 @@ function rand(seed: number) {
 }
 
 const BASE: Record<Surface, string> = {
+  sky: '#D9E6F5',
   cork: '#C2956A',
   linen: '#ECE4D4',
   kraft: '#C7A57B',
   felt: '#A3AC92',
-  paper: '#F4EDE0',
+  paper: '#F9FAFC',
 };
 
 export const SURFACE_BASE = BASE;
@@ -52,16 +53,17 @@ export function texture(surface: Surface): string {
     for (let i = 0; i < 2600; i++) dot(r() * T, r() * T, 0.4 + r() * 1.7, r() > 0.45 ? '#7E5A35' : '#E7C79C', 0.12 + r() * 0.35);
     for (let i = 0; i < 260; i++) dot(r() * T, r() * T, 1.5 + r() * 2.6, r() > 0.5 ? '#6E4C2B' : '#DDBB8E', 0.08 + r() * 0.16);
     for (let i = 0; i < 900; i++) dot(r() * T, r() * T, 0.35, '#3D2A16', 0.25 + r() * 0.3);
-  } else if (surface === 'linen') {
+  } else if (surface === 'linen' || surface === 'sky') {
+    const dark = surface === 'sky' ? '#6F8FBD' : '#9C8E73';
     g.lineWidth = 1;
     for (let i = 0; i < T; i += 2) {
       g.globalAlpha = 0.05 + r() * 0.08;
-      g.strokeStyle = r() > 0.5 ? '#9C8E73' : '#FFFFFF';
+      g.strokeStyle = r() > 0.5 ? dark : '#FFFFFF';
       g.beginPath(); g.moveTo(0, i + 0.5); g.lineTo(T, i + 0.5 + (r() - 0.5)); g.stroke();
       g.globalAlpha = 0.04 + r() * 0.07;
       g.beginPath(); g.moveTo(i + 0.5, 0); g.lineTo(i + 0.5 + (r() - 0.5), T); g.stroke();
     }
-    for (let i = 0; i < 500; i++) dot(r() * T, r() * T, 0.5 + r(), '#8C7C5E', 0.05 + r() * 0.08);
+    for (let i = 0; i < 500; i++) dot(r() * T, r() * T, 0.5 + r(), surface === 'sky' ? '#5F7FAE' : '#8C7C5E', 0.05 + r() * 0.08);
   } else if (surface === 'kraft') {
     for (let i = 0; i < 1400; i++) dot(r() * T, r() * T, 0.4 + r() * 1.1, r() > 0.5 ? '#8E6B43' : '#E3C59B', 0.08 + r() * 0.2);
     g.lineCap = 'round';
@@ -83,7 +85,7 @@ export function texture(surface: Surface): string {
       g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + r() * 3, y + r() * 3, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
     }
   } else {
-    for (let i = 0; i < 2400; i++) dot(r() * T, r() * T, 0.3 + r() * 0.9, r() > 0.5 ? '#B8A98C' : '#FFFFFF', 0.05 + r() * 0.12);
+    for (let i = 0; i < 2400; i++) dot(r() * T, r() * T, 0.3 + r() * 0.9, r() > 0.5 ? '#AFBCCF' : '#FFFFFF', 0.04 + r() * 0.08);
   }
   g.globalAlpha = 1;
   const url = c.toDataURL('image/png');

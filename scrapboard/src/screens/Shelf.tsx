@@ -30,22 +30,17 @@ export function Shelf() {
 
   return (
     <div className="shelf">
-      <header className="shelf-top">
-        <div className="wordmark">
-          <span className="wordmark-pin" aria-hidden />
-          Pinned
+      <header className="shelf-intro">
+        <div className="shelf-intro-text">
+          <h1>
+            My <em>scrapboards</em>
+          </h1>
+          <p>The memories you chose to keep, arranged the way you remember them.</p>
         </div>
-        <button className="btn btn-dark" onClick={() => setCreating(true)}>
+        <button className="btn btn-dark shelf-new" onClick={() => setCreating(true)}>
           <Icon name="plus" /> New board
         </button>
       </header>
-
-      <section className="shelf-intro">
-        <h1>
-          My <em>scrapboards</em>
-        </h1>
-        <p>The memories you chose to keep, arranged the way you remember them.</p>
-      </section>
 
       <section className="wall" aria-label="Your boards">
         {boards?.map((b, i) => (
@@ -133,7 +128,7 @@ function count(b: Board) {
 function NewBoard({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
-  const [surface, setSurface] = useState<Surface>('cork');
+  const [surface, setSurface] = useState<Surface>('sky');
 
   const create = async () => {
     const now = Date.now();

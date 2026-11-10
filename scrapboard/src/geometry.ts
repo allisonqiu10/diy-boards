@@ -7,6 +7,9 @@ export const BOARD_W = 36 * PX_PER_IN;
 export const BOARD_H = 24 * PX_PER_IN;
 export const FRAME = 26;
 
+/** The camera frame image, and where its screen sits (as fractions). */
+export const CAMERA = { src: '/assets/frames/camera.png', aspect: 900 / 514, screen: { left: 0.0944, top: 0.1304, width: 0.5933, height: 0.7879 } };
+
 export const MIN_SCALE = 0.45;
 export const MAX_SCALE = 2.4;
 
@@ -25,6 +28,7 @@ export function baseSize(el: El): { w: number; h: number } {
     case 'photo': {
       const portrait = el.aspect < 1;
       if (el.format === 'polaroid') return { w: 3.5 * IN, h: 4.25 * IN };
+      if (el.format === 'camera') return { w: 6.4 * IN, h: (6.4 * IN) / CAMERA.aspect };
       if (el.format === 'postcard') return portrait ? { w: 4 * IN, h: 6 * IN } : { w: 6 * IN, h: 4 * IN };
       return portrait ? { w: 4 * IN, h: 6 * IN } : { w: 6 * IN, h: 4 * IN };
     }

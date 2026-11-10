@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import type { Attach, El, NoteEl, TapePattern } from '../types';
-import { baseSize } from '../geometry';
+import { CAMERA, baseSize } from '../geometry';
+import { LEGACY_TINTS, STICKY_TINTS, hanger } from '../catalog';
 
 export type Editing = null | 'text' | 'caption' | 'back';
 
@@ -29,7 +30,7 @@ export function ElementView({ el, z, flipped, editing, lifted, fresh, selected, 
     transform: `translate(-50%, -50%) rotate(${el.rot}deg) scale(${el.scale})`,
     ['--s' as string]: el.scale,
   };
-  const cls = ['el', `el-${el.type}`, lifted && 'is-lifted', fresh && 'is-fresh', selected && 'is-selected', interactive && 'is-interactive']
+  const cls = ['el', `el-${el.type}`, el.type === 'photo' && `fmt-${el.format}`, lifted && 'is-lifted', fresh && 'is-fresh', selected && 'is-selected', interactive && 'is-interactive']
     .filter(Boolean)
     .join(' ');
   const hasBack = el.type === 'photo' || el.type === 'strip' || el.type === 'note';
@@ -105,11 +106,11 @@ function EditableText({ value, onChange, onDone, className, placeholder, multili
 function Front({ el, editing, onText, onDone }: { el: El; editing?: Editing; onText?: Props['onText']; onDone?: () => void }) {
   switch (el.type) {
     case 'photo': {
-      const img = <img src={el.src} alt="" draggable={false} />;
+      const img = el.src ? <img src={el.src} alt="" draggable={false} /> : <EmptySlot />;
       if (el.format === 'polaroid')
         return (
           <div className="polaroid">
-            <div className="polaroid-img">{img}</div>
+            <div className="polaroid-img" data-slot="0">{img}</div>
             {editing === 'caption' ? (
               <EditableText className="polaroid-caption" value={el.caption ?? ''} placeholder="write a caption" multiline={false}
                 onChange={(v) => onText?.('caption', v)} onDone={onDone} />
@@ -118,19 +119,25 @@ function Front({ el, editing, onText, onDone }: { el: El; editing?: Editing; onT
             )}
           </div>
         );
-      if (el.format === 'postcard')
+      if (el.format === 'camera') {
+        const sc = CAMERA.screen;
         return (
-          <div className="postcard-front">
-            {img}
+          <div className="camera-frame">
+            <div className="camera-screen" data-slot="0" style={{ left: `${sc.left * 100}%`, top: `${sc.top * 100}%`, width: `${sc.width * 100}%`, height: `${sc.height * 100}%` }}>
+              {img}
+            </div>
+            <img className="camera-body" src={CAMERA.src} alt="" draggable={false} />
           </div>
         );
-      return <div className="print">{img}<span className="gloss" /></div>;
+      }
+      if (el.format === 'postcard') return <div className="postcard-front" data-slot="0">{img}</div>;
+      return <div className="print" data-slot="0">{img}<span className="gloss" /></div>;
     }
     case 'strip':
       return (
         <div className="strip">
           {el.srcs.map((s, i) => (
-            <div className="strip-frame" key={i}><img src={s} alt="" draggable={false} /></div>
+            <div className="strip-frame" key={i} data-slot={i}>{s ? <img src={s} alt="" draggable={false} /> : <EmptySlot small />}</div>
           ))}
           <div className="strip-label">{el.caption || '· · ·'}</div>
         </div>
@@ -144,8 +151,18 @@ function Front({ el, editing, onText, onDone }: { el: El; editing?: Editing; onT
   }
 }
 
+function EmptySlot({ small }: { small?: boolean }) {
+  return (
+    <div className={`empty-slot ${small ? 'is-small' : ''}`}>
+      <span>+</span>
+      {!small && <em>drop a photo</em>}
+    </div>
+  );
+}
+
 function Note({ el, editing, onText, onDone }: { el: NoteEl; editing: boolean; onText?: Props['onText']; onDone?: () => void }) {
-  const style = el.paper === 'sticky' ? { background: el.tint ?? '#FCE7A2' } : undefined;
+  const tint = el.tint ? LEGACY_TINTS[el.tint.toUpperCase()] ?? el.tint : STICKY_TINTS[0];
+  const style = el.paper === 'sticky' ? { background: tint } : undefined;
   return (
     <div className={`note note-${el.paper} font-${el.font}`} style={style}>
       {editing ? (
@@ -206,7 +223,7 @@ export function PinDefs() {
 }
 
 function Attachment({ kind, color, scale }: { kind: Attach; color: string; scale: number }) {
-  // Pins and tape stay their real size when the photo is enlarged.
+  // Pins, clips and tape stay their real size when the photo is enlarged.
   const inv = { transform: `scale(${1 / scale})` };
   if (kind === 'pin')
     return (
@@ -228,7 +245,13 @@ function Attachment({ kind, color, scale }: { kind: Attach; color: string; scale
         ))}
       </>
     );
-  return null;
+  if (kind === 'none') return null;
+  const h = hanger(kind);
+  return (
+    <div className={`attach attach-shiny attach-${kind}`} style={inv}>
+      <img src={h.img} alt="" draggable={false} />
+    </div>
+  );
 }
 
 export const tapeSwatch = (p: TapePattern) => `tape tape-${p}`;

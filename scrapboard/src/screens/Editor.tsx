@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, PointerEvent as RPointerEvent } from 'react';
-import type { Board, BoxPhoto, El, NotePaper, PhotoFormat, Surface, TapePattern } from '../types';
+import type { Attach, Board, BoxPhoto, El, NotePaper, PhotoFormat, Surface, UserSticker } from '../types';
 import { BOARD_H, BOARD_W, FRAME, MAX_SCALE, MIN_SCALE, baseSize, bounds, clamp, fullness, fullnessWords, inchLabel, jitter, uid } from '../geometry';
-import { PIN_COLORS, STICKER_GROUPS, STICKY_TINTS, SURFACES } from '../catalog';
-import type { StickerDef } from '../catalog';
-import { getBoard, readPhoto, saveBoard } from '../store';
+import { DEFAULT_ATTACH, PIN_COLORS, STICKY_TINTS, SURFACES, hanger } from '../catalog';
+import { deleteSticker, getBoard, listStickers, readPhoto, saveBoard, saveSticker } from '../store';
+import { cutStickers } from '../stickerize';
+import type { StickerStatus } from '../stickerize';
 import { BoardSurface, useFitScale } from '../components/BoardSurface';
 import type { Editing } from '../components/ElementView';
 import { Icon } from '../components/Icon';
@@ -12,7 +13,7 @@ import { SURFACE_BASE, texture } from '../textures';
 import { exportBoard } from '../exportBoard';
 import { useHistory } from '../editor/useHistory';
 import { DRAG_MIME, MemoryBox } from '../editor/MemoryBox';
-import type { DragPayload, Tab } from '../editor/MemoryBox';
+import type { DragPayload, FrameKind, Tab } from '../editor/MemoryBox';
 import { SelectionToolbar } from '../editor/SelectionToolbar';
 import { go } from '../App';
 
@@ -66,6 +67,8 @@ export function Editor({ id }: { id: string }) {
   const [surfaceMenu, setSurfaceMenu] = useState(false);
   const [dropHint, setDropHint] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [stickers, setStickers] = useState<UserSticker[]>([]);
+  const [stickerJob, setStickerJob] = useState<StickerStatus | null>(null);
 
   const surfaceRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -77,6 +80,10 @@ export function Editor({ id }: { id: string }) {
   const { box: fitBox, scale } = useFitScale(28);
 
   /* ---------- load & save ---------- */
+
+  useEffect(() => {
+    listStickers().then(setStickers);
+  }, []);
 
   useEffect(() => {
     getBoard(id).then((b) => {
@@ -173,11 +180,19 @@ export function Editor({ id }: { id: string }) {
   };
 
   const addPhoto = (p: BoxPhoto, at?: { x: number; y: number }, fmt: PhotoFormat = format) =>
-    place({ id: uid(), type: 'photo', format: fmt, src: p.src, aspect: p.aspect, attach: fmt === 'polaroid' ? 'tape' : fmt === 'postcard' ? 'corners' : 'pin', pinColor: pinColor(), ...spot(at) });
+    place({ id: uid(), type: 'photo', format: fmt, src: p.src, aspect: p.aspect, attach: DEFAULT_ATTACH[fmt], pinColor: pinColor(), ...spot(at) });
   const addStrip = (ps: BoxPhoto[], at?: { x: number; y: number }) =>
     place({ id: uid(), type: 'strip', srcs: ps.map((p) => p.src), attach: 'pin', pinColor: pinColor(), ...spot(at) });
-  const addSticker = (s: StickerDef, at?: { x: number; y: number }) =>
-    place({ id: uid(), type: 'sticker', src: s.src, aspect: s.aspect, bw: s.bw, label: s.label, ...spot(at), rot: jitter(10) });
+  /** An empty frame, waiting for photos to be dropped in. */
+  const addFrame = (f: FrameKind, at?: { x: number; y: number }) => {
+    if (f === 'strip') place({ id: uid(), type: 'strip', srcs: ['', '', ''], attach: 'pin', pinColor: pinColor(), ...spot(at) });
+    else place({ id: uid(), type: 'photo', format: f, src: '', aspect: f === 'postcard' ? 1.5 : 0.75, attach: DEFAULT_ATTACH[f], pinColor: pinColor(), ...spot(at) });
+    setTab('photos');
+  };
+  const addSticker = (s: UserSticker, at?: { x: number; y: number }) => {
+    const longest = 3.2 * 40; // a sticker is about 3 in across its longest side
+    place({ id: uid(), type: 'sticker', src: s.src, aspect: s.aspect, bw: s.aspect >= 1 ? longest : longest * s.aspect, label: 'Sticker', ...spot(at), rot: jitter(8) });
+  };
   const addNote = (paper: NotePaper, at?: { x: number; y: number }) => {
     const nid = uid();
     place({
@@ -187,8 +202,59 @@ export function Editor({ id }: { id: string }) {
     });
     setTimeout(() => startEditing(nid, 'text'), 30);
   };
-  const addTape = (pattern: TapePattern, at?: { x: number; y: number }) =>
-    place({ id: uid(), type: 'tape', pattern, ...spot(at), rot: jitter(25) });
+
+  /** First empty slot of a frame, if it has one. */
+  const emptySlot = (el: El | null | undefined): number => {
+    if (!el) return -1;
+    if (el.type === 'photo') return el.src ? -1 : 0;
+    if (el.type === 'strip') return el.srcs.indexOf('');
+    return -1;
+  };
+  const fillSlot = (eid: string, slot: number, p: BoxPhoto) => {
+    const el = hist.get().elements.find((x) => x.id === eid);
+    if (!el) return;
+    if (el.type === 'photo') patchEl(eid, { src: p.src, aspect: p.aspect } as Partial<El>);
+    else if (el.type === 'strip') patchEl(eid, { srcs: el.srcs.map((s, i) => (i === slot ? p.src : s)) } as Partial<El>);
+    setSelected(eid);
+  };
+  const hang = (eid: string, a: Attach) => {
+    patchEl(eid, { attach: a } as Partial<El>);
+    setSelected(eid);
+  };
+
+  const makeStickers = async (files: FileList | File[]) => {
+    const list = Array.from(files).filter((f) => f.type.startsWith('image/'));
+    if (!list.length || stickerJob) return;
+    let made = 0;
+    let fallback = false;
+    for (const f of list) {
+      try {
+        const { stickers: cut, usedModel } = await cutStickers(f, setStickerJob);
+        fallback ||= !usedModel;
+        for (const c of cut) {
+          const st: UserSticker = { id: uid(), src: c.src, aspect: c.aspect, createdAt: Date.now() + made };
+          await saveSticker(st);
+          setStickers((all) => [st, ...all]);
+          made++;
+        }
+      } catch {
+        notify({ msg: `Couldn’t make a sticker from ${f.name}` });
+      }
+    }
+    setStickerJob(null);
+    if (made) notify({ msg: `Made ${made} sticker${made === 1 ? '' : 's'}${fallback ? ' (simple cut-out — works best on a plain background)' : ''}` });
+    else notify({ msg: 'Couldn’t find anything to cut out — try a photo with a clear subject' });
+  };
+  const removeSticker = (sid: string) => {
+    const st = stickers.find((x) => x.id === sid);
+    setStickers((all) => all.filter((x) => x.id !== sid));
+    deleteSticker(sid);
+    if (st)
+      notify({
+        msg: 'Sticker deleted',
+        action: { label: 'Undo', fn: () => { saveSticker(st); setStickers((all) => [st, ...all].sort((a, b) => b.createdAt - a.createdAt)); } },
+      });
+  };
 
   const remove = useCallback(
     (eid: string) => {
@@ -388,6 +454,17 @@ export function Editor({ id }: { id: string }) {
       setDropHint(true);
     }
   };
+  /** The object (and photo slot) under the cursor, if any. */
+  const hitTest = (cx: number, cy: number) => {
+    for (const n of document.elementsFromPoint(cx, cy)) {
+      const node = (n as HTMLElement).closest?.('[data-id]');
+      if (!node) continue;
+      const slotNode = (n as HTMLElement).closest('[data-slot]');
+      return { id: node.getAttribute('data-id')!, slot: slotNode ? Number(slotNode.getAttribute('data-slot')) : -1 };
+    }
+    return null;
+  };
+
   const onDrop = (e: DragEvent) => {
     setDropHint(false);
     const at = toBoard(e.clientX, e.clientY);
@@ -399,14 +476,26 @@ export function Editor({ id }: { id: string }) {
     if (!raw) return;
     e.preventDefault();
     const d = JSON.parse(raw) as DragPayload;
+    const hit = hitTest(e.clientX, e.clientY);
+    const hitEl = hit ? els.find((x) => x.id === hit.id) : undefined;
     if (d.kind === 'photo') {
       const p = meta?.box.find((b) => b.id === d.id);
-      if (p) addPhoto(p, at);
+      if (!p) return;
+      // dropped into an empty frame: fill it instead of pinning a new print
+      if (hitEl && hit) {
+        const slot = hit.slot >= 0 && hitEl.type === 'strip' && !hitEl.srcs[hit.slot] ? hit.slot : emptySlot(hitEl);
+        if (slot >= 0) return fillSlot(hitEl.id, slot, p);
+      }
+      addPhoto(p, at);
     } else if (d.kind === 'sticker') {
-      const s = STICKER_GROUPS.flatMap((g) => g.items).find((x) => x.src === d.src);
-      if (s) addSticker(s, at);
+      const st = stickers.find((x) => x.id === d.id);
+      if (st) addSticker(st, at);
     } else if (d.kind === 'note') addNote(d.paper, at);
-    else addTape(d.pattern, at);
+    else if (d.kind === 'frame') addFrame(d.frame, at);
+    else if (d.kind === 'hanger') {
+      if (hitEl && 'attach' in hitEl) hang(hitEl.id, d.attach);
+      else notify({ msg: `Drop the ${hanger(d.attach).label.toLowerCase()} onto a photo or note to hang it` });
+    }
   };
 
   /* ---------- keyboard ---------- */
@@ -475,7 +564,7 @@ export function Editor({ id }: { id: string }) {
     const above = sr.top - st.top + b.top * k - 54; // clear of the rotate handle
     const below = above < 70;
     setTb({
-      left: clamp(cx, 190, st.width - 190),
+      left: cx,
       top: below ? sr.top - st.top + b.bottom * k + 14 : above,
       below,
     });
@@ -590,11 +679,25 @@ export function Editor({ id }: { id: string }) {
           setFormat={setFormat}
           onUpload={(f) => upload(f)}
           onRemove={removeFromBox}
-          onPhoto={(p) => addPhoto(p)}
+          fillTarget={emptySlot(sel) >= 0}
+          hangTarget={sel && 'attach' in sel ? sel.attach : null}
+          onPhoto={(p) => {
+            const slot = emptySlot(sel);
+            if (sel && slot >= 0) fillSlot(sel.id, slot, p);
+            else addPhoto(p);
+          }}
           onStrip={(ps) => addStrip(ps)}
+          onFrame={(f) => addFrame(f)}
+          stickers={stickers}
+          stickerJob={stickerJob}
+          onMakeSticker={makeStickers}
           onSticker={(s) => addSticker(s)}
+          onRemoveSticker={removeSticker}
+          onHanger={(a) => {
+            if (sel && 'attach' in sel) hang(sel.id, a);
+            else notify({ msg: 'Select a photo or note first, then choose how to hang it' });
+          }}
           onNote={addNote}
-          onTape={(p) => addTape(p)}
         />
 
         <main className="stage" ref={stageRef}>
@@ -628,13 +731,13 @@ export function Editor({ id }: { id: string }) {
                   })}
                   onText={(eid, field, v) => patchEl(eid, { [field]: v } as Partial<El>, 'live')}
                   onDoneEditing={finishEditing}
+                  overlay={sel && !exporting ? <SelectionFrame el={sel} /> : null}
                 >
-                  {sel && !exporting && <SelectionFrame el={sel} />}
                   {els.length === 0 && (
                     <div className="board-empty no-export">
                       <div className="board-empty-card">
                         <p className="hand">An empty board.</p>
-                        <p>Start with one memory that matters. Choose a photo from your memory box, or drag one straight onto the cork.</p>
+                        <p>Start with one memory that matters. Choose a photo from your memory box, or drag one straight onto the board.</p>
                       </div>
                     </div>
                   )}

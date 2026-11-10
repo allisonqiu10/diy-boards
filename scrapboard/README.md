@@ -24,7 +24,7 @@ Open <http://localhost:5183>. No accounts, keys or network services. Everything 
 
 ### A five-minute test path
 
-1. **Shelf:** three sample boards hang on the wall. Click **Summer Memories** to *look back* at it.
+1. **Shelf:** three sample boards hang on the wall (Senior Year, Club Mems, Summer '25). Click **Senior Year** to *look back* at it.
 2. **Look back:** click the Polaroid. It lifts off the board. Click it again (or press Space) to **turn it over** and read the back. Press Esc to put it back.
 3. Click **Edit board**.
 4. **Pick up and move:** drag any photo. It lifts with a deeper shadow and settles when you let go.
@@ -33,10 +33,12 @@ Open <http://localhost:5183>. No accounts, keys or network services. Everything 
 7. **Reformat:** with a photo selected, switch Print / Polaroid / Postcard in the floating toolbar. Change how it's held up: pin, tape, photo corners or nothing.
 8. **Write on the back:** click **Back** in the toolbar (or double-click a print) and type. Double-click a Polaroid to caption it.
 9. **Memory box → board:** in the left panel, click **Add photos** and choose images from your computer. They wait in the box. Click one, or drag it onto the cork, to pin it. Try **Make a photo strip**: choose 2–4 photos, then **Print strip**.
-10. **Stickers / Notes & tape** tabs: add a stamp, an index card (type straight away), a ticket stub, a strip of washi tape.
-11. Use **⋯** in the toolbar to bring something to the front or send it to the back. Press **Delete** to take something down, and **⌘Z / ⇧⌘Z** to undo and redo.
-12. Change the surface (top bar: Cork, Linen, Kraft, Felt, Cream), then click **Image** to download the board as a PNG.
-13. Go back to the shelf. The preview has updated. Click **New board** to hang an empty one and see the empty states.
+10. **Frames** tab: place an empty Polaroid, photo strip or camera frame, then drop photos from the Photos tab into it (or select the frame and click a photo).
+11. **Stickers** tab: click **Make a sticker** and upload a photo of something (keychains, a ticket, friends). It cuts out each item as its own die-cut sticker in **Your stickers**. The first run downloads the cut-out model (about 40 MB), and after that it takes a few seconds. Under **Pins & clips**, click a chrome heart, star, rhinestone or clip to hang the selected photo with it (or drag one onto a photo).
+12. **Notes** tab: add an index card (type straight away), a sticky note, a notebook page or a ticket stub.
+13. Use **⋯** in the toolbar to bring something to the front or send it to the back. Press **Delete** to take something down, and **⌘Z / ⇧⌘Z** to undo and redo.
+14. Change the surface (top bar: Sky, Cork, Linen, Kraft, Felt, White), then click **Image** to download the board as a PNG.
+15. Go back to the shelf. The preview has updated. Click **New board** to hang an empty one and see the empty states.
 
 ### Keyboard
 
@@ -65,7 +67,7 @@ My scrapboards (shelf)  ──►  Look back (completed view)  ◄──►  Edi
 | Screen | What it does |
 |---|---|
 | **My scrapboards** | Each board hangs on a nail as a live miniature of its real contents (it's the same renderer, scaled down). Shows title, date and what's on it. You can open, edit, take down (with confirmation) or hang a new board. |
-| **Editor** | The **memory box** on the left (Photos, Stickers, Notes & tape) and the **board**, a framed 36 × 24 in surface, filling the rest. A floating toolbar appears only for the selected object. The footer shows how full the board feels and a hint for whatever is selected. |
+| **Editor** | The **memory box** on the left (Photos, Stickers, Notes) and the **board**, a framed 36 × 24 in surface, filling the rest. A floating toolbar appears only for the selected object. The footer shows how full the board feels and a hint for whatever is selected. |
 | **Look back** | The board on a wall with its title, with no editing chrome. Hover lifts objects slightly. Clicking one *picks it up* into your hands, where you can turn it over. Edit board and Save image are the only actions. |
 
 ## Interaction model
@@ -80,16 +82,16 @@ My scrapboards (shelf)  ──►  Look back (completed view)  ◄──►  Edi
 
 ## Visual direction
 
-Taken from Roam (the travel-postcard app), as requested: a physical-object feel.
+Clean white and light blue, with marker-pen headings over a friendly geometric sans. It's inspired by hand-lettered planner and vision-board pages, and keeps the physical-object feel from Roam (paper corners, layered shadows, pins and tape).
 
 | Element | Choice | Why |
 |---|---|---|
-| Colour | Warm paper `#FBFAF7`, cream panels `#F5EEE2`, olive-black ink `#2B2C20`, olive primary `#6F7553`, Roam's pastel stamp accents (peach, butter, sky, lime) | Calm, nostalgic and warm. The interface recedes so the photos supply the colour. |
-| Type | **Instrument Serif** for titles (editorial, a little romantic). **Alte Haas Grotesk** for interface text (Roam's typeface, tight tracking). **Caveat** for handwriting in ballpoint blue. **Courier Prime** for typed ticket stubs. | Each typeface has one job: the board's voice, the tool's voice, *your* voice, and printed ephemera. |
-| Corners | 2 px on every paper object, pills on every control, 16–24 px on panels | The same rule Roam uses. Objects you could hold look like paper. Things you press look like buttons. |
-| Shadows | Layered "photo" shadows that deepen when an object is lifted. Stickers use drop shadows that follow their cut-out shape. | Depth is the main way the board feels tactile. |
-| Materials | Generated cork, linen, kraft, felt and cream textures, a pine frame, washi tape with torn ends, push pins that cast shadows, photo corners, glossy prints, a lined index card with a red rule, a torn notebook page, a perforated ticket stub | Each object is recognisable from its material, not from a label. |
-| Assets | Roam's illustrated stamps, food cut-outs, star stickers and sample photos | Ties the project to your existing visual world. They're personal keepsakes, not stock clip art. |
+| Colour | White `#FFFFFF` page, pale blue panels `#F1F6FC`, light blue accents `#CFE0F5` / `#A9C6EA`, navy ink `#1F2A44`, blue primary `#4470B0`, blue marker ink `#2D4F86` for handwriting | Clean and airy. The interface recedes so the photos supply the colour, and the navy and blue keep text at accessible contrast. |
+| Type | **Dry Whiteboard Marker** for headings, board titles and everything handwritten (captions, notes, the backs of photos). **Filson Pro** for interface text. **Courier Prime** for typed ticket stubs. | The marker makes the board feel written on by hand. Filson keeps the tool friendly and readable. Courier is for printed ephemera. |
+| Corners | 2 px on every paper object, pills on every control, 16–24 px on panels | Objects you could hold look like paper. Things you press look like buttons. |
+| Shadows | Layered, slightly blue "photo" shadows that deepen when an object is lifted. Stickers use drop shadows that follow their cut-out shape. | Depth is the main way the board feels tactile. |
+| Materials | A white-painted frame. Surfaces: Sky (blue linen, the default), White, Cork (like the original), Linen, Kraft, Felt. Shiny pins and binder clips, push pins that cast shadows, photo corners, glossy prints, a lined index card, a torn notebook page, a perforated ticket stub. | Each object is recognisable from its material, not from a label. Cork stays available as a direct link to the physical board. |
+| Assets | Photos, the camera frame and the chrome/rhinestone pins from Allison's portfolio. Stickers are made by the user from their own photos. | Real personal keepsakes, not stock clip art. Themed around school life, not travel. |
 
 Things deliberately avoided: gradients as decoration, glassmorphism, dashboards, likes and counts, infinite canvas, layer panels.
 
@@ -101,13 +103,13 @@ Things deliberately avoided: gradients as decoration, glassmorphism, dashboards,
 
 | Physical | Digital translation |
 |---|---|
-| A board of fixed size | A 36 × 24 in board with a wooden frame. Not infinite, no zoom-out. |
+| A board of fixed size | A 36 × 24 in board with a frame. Not infinite, no zoom-out. |
 | Prints in fixed sizes | Every object has a real-world size (4×6 print, 3.5×4.25 Polaroid, 6×4 postcard, 2×6 strip, 3×5 index card). New photos are pinned at **actual size**. |
-| Pins, so you can rearrange | Pins, tape and photo corners are real attachments you choose. Pins and tape **keep their real size** when you enlarge a photo, as real pins would. |
+| Pins, so you can rearrange | Every photo or note is hung with something you choose: a push pin, chrome heart, chrome star, crystal star, rhinestone, bead, binder clip, tape or photo corners. They **keep their real size** when you enlarge a photo, as real pins would. |
 | Choosing what makes the cut | The **memory box**. Uploads never land on the board automatically. |
-| Stickers and postcards carry meaning without captions | Stamps from places, food, foil stars, ticket stubs. Writing is optional and happens where it would physically: on a note, a Polaroid's border, or the back of a photo. |
+| Stickers and postcards carry meaning without captions | **Your stickers**: cut out of your own photos, so the stickers are your actual keepsakes. Ticket stubs and notes too. Writing is optional and happens where it would physically: on a note, a Polaroid's border, or the back of a photo. |
 | Writing on the back of a photo | **Turn it over.** Every photo, strip and note has a back. |
-| Photo strips | A dedicated strip builder (2–4 frames) that produces an actual strip object. |
+| Photo strips, Polaroids, a digital camera | Empty **frames** (Polaroid, photo strip, camera, print, postcard) you place first and fill with photos, like slotting prints into frames. There's also a quick strip builder. |
 | Primarily for you | No accounts, sharing or audience. The app says boards are "saved in this browser only — your boards stay with you." |
 
 ### 2. Limitations removed (new affordances)
@@ -123,7 +125,7 @@ Free resizing (45–240% of real size), rotation, unlimited layering and re-laye
 
 ### 4. How the interface affects which memories users select
 
-- **Two steps by design:** box → board. The box shows "**9 of 11 pinned**", making it visible that some memories were left out on purpose (see the Spring Break sample).
+- **Two steps by design:** box → board. The box shows "**8 of 10 pinned**", making it visible that some memories were left out on purpose (see the Senior Year sample).
 - **Real-size placement** makes a photo look small on a 36 × 24 in board. If you want it bigger, enlarging it is a conscious choice.
 - **The fullness meter** ("Plenty of room → Taking shape → Nicely full → Almost no room left") never blocks you. Near full it asks: *"is there something you'd take down to make room?"* That's the physical constraint reframed as a question rather than a wall.
 - **No bulk "add all" to the board,** and no grid auto-layout. Each object is placed one at a time.
@@ -142,13 +144,13 @@ The board is still for you and your future self by default. **Save image** turns
 
 | Area | Assessment |
 |---|---|
-| **Visual hierarchy** | Strong. The board is the largest, most saturated thing on screen, and the interface is cream and quiet. The toolbar only appears with a selection. *Weakness:* the top bar has six controls on the right. "Image" could move behind a menu. |
+| **Visual hierarchy** | Strong. The board is the largest, most saturated thing on screen, and the interface is white and quiet. The toolbar only appears with a selection. *Weakness:* the top bar has six controls on the right. "Image" could move behind a menu. |
 | **Ease of use** | First-time users succeed with click-to-add (no dragging needed) and contextual hints in the footer. Double-click to write is a common pattern, but it's also exposed as visible buttons (**Write**, **Back**). *Weakness:* the corner handles and rotate handle are mouse-sized. Touch works, but they're small on a tablet. |
 | **Interaction clarity** | Lift, settle and pin-in animations make state changes legible. Resize shows physical inches instead of a percentage. *Weakness:* there's no multi-select, so rearranging many items is one at a time. That fits the "deliberate" theme, but it slows down big reorganisations. |
-| **Consistency** | One renderer powers the shelf preview, editor, viewer and export, so a board looks identical everywhere. Corner, shadow and type rules come from Roam's system. |
-| **Accessibility** | Body text and controls meet contrast on cream. Every icon button has a label and tooltip. Focus rings are olive. Tabbing onto an object selects it, and arrows move it. Reduced-motion is respected. *Gaps:* objects can't be resized or rotated from the keyboard, and screen-reader descriptions of a composition ("a Polaroid, top left, overlapping a stamp") are minimal. |
+| **Consistency** | One renderer powers the shelf preview, editor, viewer and export, so a board looks identical everywhere. Corner and shadow rules come from Roam's system. The palette and type are one consistent white, blue, marker and Filson set. |
+| **Accessibility** | Body text and controls meet contrast on white and pale blue. Every icon button has a label and tooltip. Focus rings are blue. Tabbing onto an object selects it, and arrows move it. Reduced-motion is respected. *Gaps:* objects can't be resized or rotated from the keyboard, and screen-reader descriptions of a composition ("a Polaroid, top left, overlapping a sticker") are minimal. |
 | **Emotional quality** | The strongest part: handwritten backs, the torn notebook page, the ticket stub, the pin landing a beat after the photo. Sample content uses real-sounding personal notes, not lorem ipsum. |
-| **Faithfulness to the original pinboard** | Cork, a pine frame and push pins match the materiality project directly. Photo strips, Polaroids, postcards and stickers are all present. |
+| **Faithfulness to the original pinboard** | The Cork surface and push pins match the materiality project directly. The default Sky surface trades the brown cork for the cleaner white-and-blue palette. Photo strips, Polaroids, postcards and stickers are all present. |
 | **Effectiveness as remediation** | The memory box, real-size placement and the soft fullness nudge each turn a physical constraint into an interaction, rather than describing the idea in text. "Turn it over" is the clearest *new* affordance that still feels physical. |
 
 Features considered and left out on purpose: free-form drawing, filters, AI layout, templates, an infinite canvas, cloud sync, sharing. Each would make the app look more capable while weakening the argument.
@@ -163,7 +165,9 @@ Features considered and left out on purpose: free-form drawing, filters, AI layo
 - **No multi-select, group or lock.** No keyboard resize or rotate.
 - **Touch** uses pointer events and works for drag/resize/rotate, but the layout is designed for laptop/desktop (≥ 1024 px). Below that, the editor is usable but cramped. The shelf and viewer are responsive.
 - **Fullness** is an estimate (total object area, ignoring overlap). It's meant as a feeling, not a measurement.
-- **Sample content** uses photos, stamps and stickers from the Roam project. "Restore sample boards" in the shelf footer brings them back if they're deleted.
+- **Sample content** uses photos from the portfolio project. Notes and captions are placeholders to rewrite.
+- **Sticker cut-outs** run on-device with `@imgly/background-removal` (an ONNX segmentation model). Your photo never leaves the browser, but the model files (about 40 MB) are downloaded from IMG.LY's CDN the first time and then cached. Offline, it falls back to a simple "flood-fill from the edges" cut-out that works best on plain backgrounds. Separate objects become separate stickers (up to 6 per photo). Objects that touch each other come out as one sticker. The library is AGPL-licensed, which is fine for this class prototype but would matter for a commercial product.
+- **Your stickers** are shared across all boards and stored in this browser only. "Restore sample boards" in the shelf footer brings them back if they're deleted.
 - **P2 features** (collaboration, sharing, discovery, accounts, cloud) are intentionally not built.
 
 ## Code map

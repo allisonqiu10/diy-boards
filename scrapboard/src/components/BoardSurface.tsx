@@ -15,13 +15,15 @@ interface Props {
   onText?: (id: string, field: 'text' | 'caption' | 'back', value: string) => void;
   onDoneEditing?: () => void;
   children?: ReactNode;
+  /** drawn above the board without being clipped by it (selection handles) */
+  overlay?: ReactNode;
   className?: string;
   style?: CSSProperties;
 }
 
 /** The framed physical board at its native size (1440 × 960 + frame). */
 export const BoardSurface = forwardRef<HTMLDivElement, Props>(function BoardSurface(
-  { surface, elements, stateFor, interactive, onText, onDoneEditing, children, className, style },
+  { surface, elements, stateFor, interactive, onText, onDoneEditing, children, overlay, className, style },
   ref,
 ) {
   return (
@@ -45,6 +47,11 @@ export const BoardSurface = forwardRef<HTMLDivElement, Props>(function BoardSurf
         <div className="surface-vignette" />
         {children}
       </div>
+      {overlay && (
+        <div className="board-overlay no-export" style={{ left: FRAME, top: FRAME, width: BOARD_W, height: BOARD_H }}>
+          {overlay}
+        </div>
+      )}
     </div>
   );
 });

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { Attach, El, NoteFont, PhotoFormat, TapePattern } from '../types';
-import { STICKY_TINTS, TAPES } from '../catalog';
+import { DEFAULT_ATTACH, HANGERS, STICKY_TINTS, TAPES, hanger } from '../catalog';
 import { Icon } from '../components/Icon';
 
 interface Props {
@@ -18,12 +18,6 @@ interface Props {
   onDelete: () => void;
 }
 
-const ATTACH: { id: Attach; label: string }[] = [
-  { id: 'pin', label: 'Pin' },
-  { id: 'tape', label: 'Tape' },
-  { id: 'corners', label: 'Photo corners' },
-  { id: 'none', label: 'Nothing' },
-];
 
 const FONTS: { id: NoteFont; label: string }[] = [
   { id: 'pen', label: 'Pen' },
@@ -33,13 +27,30 @@ const FONTS: { id: NoteFont; label: string }[] = [
 
 export function SelectionToolbar(p: Props) {
   const [more, setMore] = useState(false);
+  const [hang, setHang] = useState(false);
+  // keep the whole toolbar on screen, whatever its width
+  const ref = useRef<HTMLDivElement>(null);
+  const [dx, setDx] = useState(0);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    const parent = node?.parentElement;
+    if (!node || !parent) return;
+    const r = node.getBoundingClientRect();
+    const pr = parent.getBoundingClientRect();
+    const half = r.width / 2;
+    const center = pr.left + p.left;
+    const min = pr.left + 10 + half;
+    const max = pr.right - 10 - half;
+    setDx(center < min ? min - center : center > max ? max - center : 0);
+  }, [p.left, p.top, p.el.id, p.el.type, p.flipped, 'format' in p.el ? p.el.format : '']);
   const { el } = p;
   const set = (patch: Record<string, unknown>) => p.onChange(patch as Partial<El>);
 
   return (
     <div
       className={`seltool no-export ${p.below ? 'is-below' : ''}`}
-      style={{ left: p.left, top: p.top }}
+      ref={ref}
+      style={{ left: p.left + dx, top: p.top }}
       onPointerDown={(e) => e.stopPropagation()}
       role="toolbar"
       aria-label="Selected item"
@@ -48,8 +59,9 @@ export function SelectionToolbar(p: Props) {
         <Seg label="Format" value={el.format} options={[
           { id: 'print', label: 'Print' },
           { id: 'polaroid', label: 'Polaroid' },
+          { id: 'camera', label: 'Camera' },
           { id: 'postcard', label: 'Postcard' },
-        ]} onPick={(v) => set({ format: v as PhotoFormat, attach: v === 'polaroid' ? 'tape' : v === 'postcard' ? 'corners' : 'pin' })} />
+        ]} onPick={(v) => set({ format: v as PhotoFormat, attach: DEFAULT_ATTACH[v as PhotoFormat] })} />
       )}
 
       {el.type === 'note' && !p.flipped && (
@@ -77,12 +89,21 @@ export function SelectionToolbar(p: Props) {
       )}
 
       {'attach' in el && !p.flipped && (
-        <div className="seg seg-attach" role="radiogroup" aria-label="Held up by">
-          {ATTACH.map((a) => (
-            <button key={a.id} role="radio" aria-checked={el.attach === a.id} className={el.attach === a.id ? 'is-on' : ''} onClick={() => set({ attach: a.id })} title={a.label} aria-label={a.label}>
-              <span className={`att-glyph att-${a.id}`} aria-hidden />
-            </button>
-          ))}
+        <div className="tmore">
+          <button className="tbtn" onClick={() => { setHang((h) => !h); setMore(false); }} aria-expanded={hang} title="How it's hung up">
+            <HangGlyph a={el.attach} /> Hang
+          </button>
+          {hang && (
+            <div className="tmenu hang-menu" role="radiogroup" aria-label="Hang with">
+              {HANGERS.map((h) => (
+                <button key={h.id} role="radio" aria-checked={el.attach === h.id} className={el.attach === h.id ? 'is-on' : ''}
+                  onClick={() => { set({ attach: h.id }); setHang(false); }} title={h.label}>
+                  <HangGlyph a={h.id} />
+                  <small>{h.label}</small>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -94,7 +115,7 @@ export function SelectionToolbar(p: Props) {
 
       <span className="tsep" />
       <div className="tmore">
-        <button className="tbtn tbtn-icon" onClick={() => setMore((m) => !m)} aria-expanded={more} aria-label="More options" title="More">
+        <button className="tbtn tbtn-icon" onClick={() => { setMore((m) => !m); setHang(false); }} aria-expanded={more} aria-label="More options" title="More">
           <Icon name="more" />
         </button>
         {more && (
@@ -110,6 +131,11 @@ export function SelectionToolbar(p: Props) {
       </button>
     </div>
   );
+}
+
+function HangGlyph({ a }: { a: Attach }) {
+  const h = hanger(a);
+  return h.img ? <img className="hang-img" src={h.img} alt="" /> : <span className={`att-glyph att-${a}`} aria-hidden />;
 }
 
 function Seg({ label, value, options, onPick, fontPreview }: { label: string; value: string; options: { id: string; label: string }[]; onPick: (v: string) => void; fontPreview?: boolean }) {
