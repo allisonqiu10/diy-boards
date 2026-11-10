@@ -75,6 +75,8 @@ export function Editor({ id }: { id: string }) {
   const gesture = useRef<Gesture | null>(null);
   const textBefore = useRef<Doc | null>(null);
   const skipSave = useRef(true);
+  const dirty = useRef(false);
+  const flipTimer = useRef<number>();
   const metaRef = useRef(meta);
   metaRef.current = meta;
   const { box: fitBox, scale } = useFitScale(28);
@@ -100,12 +102,14 @@ export function Editor({ id }: { id: string }) {
     const m = metaRef.current;
     if (!m) return;
     const d = getDoc();
+    dirty.current = false;
     setSave((s) => ({ ...s, state: 'saving' }));
     try {
       const b: Board = { id, title: m.title, date: m.date, box: m.box, createdAt: m.createdAt, elements: d.elements, surface: d.surface, updatedAt: Date.now() };
       await saveBoard(b);
       setSave({ state: 'saved', at: Date.now() });
     } catch {
+      dirty.current = true;
       setSave((s) => ({ ...s, state: 'error' }));
     }
   }, [getDoc, id]);
@@ -116,10 +120,27 @@ export function Editor({ id }: { id: string }) {
       skipSave.current = false;
       return;
     }
+    dirty.current = true;
     setSave((s) => ({ ...s, state: 'saving' }));
     const t = setTimeout(saveNow, 450);
     return () => clearTimeout(t);
   }, [doc, meta, saveNow]);
+
+  // Never drop the last few keystrokes: flush a pending save when the editor
+  // unmounts (browser back/forward), the tab is hidden, or the page is closed.
+  useEffect(() => {
+    const flush = () => {
+      if (dirty.current) saveNow();
+    };
+    const onHide = () => document.visibilityState === 'hidden' && flush();
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onHide);
+      flush();
+    };
+  }, [saveNow]);
 
   const notify = useCallback((t: Toast) => setToast(t), []);
   useEffect(() => {
@@ -299,13 +320,13 @@ export function Editor({ id }: { id: string }) {
   }, [hist]);
 
   const toggleFlip = (eid: string) => {
+    clearTimeout(flipTimer.current);
+    finishEditing();
     if (flipped === eid) {
-      finishEditing();
       setFlipped(null);
     } else {
-      finishEditing();
       setFlipped(eid);
-      setTimeout(() => startEditing(eid, 'back'), 380);
+      flipTimer.current = window.setTimeout(() => startEditing(eid, 'back'), 380);
     }
   };
 
