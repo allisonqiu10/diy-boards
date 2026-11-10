@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Board, Surface } from '../types';
 import { deleteBoard, listBoards, restoreSamples, saveBoard } from '../store';
 import { BoardSurface, useFitScale } from '../components/BoardSurface';
@@ -20,7 +20,7 @@ export function BoardPreview({ board }: { board: Board }) {
 
 export function Shelf() {
   const [boards, setBoards] = useState<Board[] | null>(null);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState<Surface | null>(null);
   const [removing, setRemoving] = useState<Board | null>(null);
 
   const load = () => listBoards().then(setBoards);
@@ -29,19 +29,11 @@ export function Shelf() {
   }, []);
 
   return (
-    <div className="shelf">
-      <header className="shelf-intro">
-        <div className="shelf-intro-text">
-          <h1>
-            My <em>scrapboards</em>
-          </h1>
-          <p>The memories you chose to keep, arranged the way you remember them.</p>
-        </div>
-        <button className="btn btn-dark shelf-new" onClick={() => setCreating(true)}>
-          <Icon name="plus" /> New board
-        </button>
-      </header>
+    <div className="home">
+      <HeroWheel onPick={(sf) => setCreating(sf)} />
 
+      <div className="shelf">
+      <h2 className="past-title">past boards</h2>
       <section className="wall" aria-label="Your boards">
         {boards?.map((b, i) => (
           <article className="hung" key={b.id} style={{ ['--tilt' as string]: `${[-0.7, 0.5, -0.3, 0.8][i % 4]}deg` }}>
@@ -69,7 +61,7 @@ export function Shelf() {
 
         {boards && (
           <article className="hung hung-new">
-            <button className="new-frame" onClick={() => setCreating(true)}>
+            <button className="new-frame" onClick={() => setCreating('sky')}>
               <span className="new-frame-inner">
                 <Icon name="plus" size={22} />
                 <strong>Hang a new board</strong>
@@ -87,14 +79,8 @@ export function Shelf() {
         </p>
       )}
 
-      <footer className="shelf-foot">
-        Saved in this browser only — your boards stay with you.
-        {boards && boards.length > 0 && !boards.some((b) => b.id.startsWith('sample-')) && (
-          <> · <button className="link" onClick={() => restoreSamples().then(load)}>Restore sample boards</button></>
-        )}
-      </footer>
 
-      {creating && <NewBoard onClose={() => setCreating(false)} />}
+      {creating && <NewBoard initial={creating} onClose={() => setCreating(null)} />}
       {removing && (
         <Modal title="Take down this board?" onClose={() => setRemoving(null)}>
           <p className="modal-copy">
@@ -115,6 +101,7 @@ export function Shelf() {
           </div>
         </Modal>
       )}
+      </div>
     </div>
   );
 }
@@ -125,10 +112,10 @@ function count(b: Board) {
   return `${photos} photo${photos === 1 ? '' : 's'} · ${b.elements.length - photos} keepsakes`;
 }
 
-function NewBoard({ onClose }: { onClose: () => void }) {
+function NewBoard({ initial, onClose }: { initial: Surface; onClose: () => void }) {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
-  const [surface, setSurface] = useState<Surface>('sky');
+  const [surface, setSurface] = useState<Surface>(initial);
 
   const create = async () => {
     const now = Date.now();
@@ -175,5 +162,133 @@ function NewBoard({ onClose }: { onClose: () => void }) {
         </div>
       </form>
     </Modal>
+  );
+}
+
+// Cork leads, like the physical board this remediates.
+const SLIDES = [...SURFACES.filter((s) => s.id === 'cork'), ...SURFACES.filter((s) => s.id !== 'cork')];
+
+const STEP = 36; // degrees between boards on the wheel
+const N = SLIDES.length;
+/** Signed distance from the wheel's current position, wrapped so the wheel spins forever. */
+const wrap = (d: number) => ((((d + N / 2) % N) + N) % N) - N / 2;
+
+/**
+ * The boards hang on a big wheel whose hub sits off the right edge of the page.
+ * Scrolling (or dragging, swiping, arrow keys) spins it: the next board swings up from
+ * the bottom right while the current one rises out of view. Only one board shows at rest.
+ */
+function HeroWheel({ onPick }: { onPick: (s: Surface) => void }) {
+  const [pos, setPos] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ x: number; y: number; pos: number; moved: boolean } | null>(null);
+  const wheelAcc = useRef(0);
+  const wheelTimer = useRef<number>();
+  const wheelLock = useRef(0);
+  const wheelEl = useRef<HTMLDivElement>(null);
+  const at = ((Math.round(pos) % N) + N) % N;
+  const spin = (by: number) => setPos((p) => Math.round(p) + by);
+  
+  useEffect(() => {
+    const el = wheelEl.current;
+    if (!el) return;
+    // Scrolling over the board spins it one board per gesture; trackpad momentum is ignored
+    // until the spin settles.
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      const now = Date.now();
+      if (now < wheelLock.current) {
+        wheelLock.current = Math.max(wheelLock.current, now + 220); // still the same swipe's momentum
+        return;
+      }
+      wheelAcc.current += delta;
+      clearTimeout(wheelTimer.current);
+      wheelTimer.current = window.setTimeout(() => (wheelAcc.current = 0), 160);
+      if (Math.abs(wheelAcc.current) > 40) {
+        spin(wheelAcc.current > 0 ? 1 : -1);
+        wheelAcc.current = 0;
+        wheelLock.current = Date.now() + 750;
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+
+  const unit = () => (wheelEl.current?.offsetHeight ?? 600) * 0.55;
+
+  return (
+    <section className="hero">
+      <div className="hero-text">
+        <h1 className="hero-title">diy board</h1>
+        <p className="hero-sub">scrapbook | pinboard | magnet board</p>
+      </div>
+
+      <div
+        ref={wheelEl}
+        className={`wheel ${dragging ? 'is-dragging' : ''}`}
+        tabIndex={0}
+        aria-label="Board surfaces. Use the arrow keys to spin."
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); spin(1); }
+          if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); spin(-1); }
+          if (e.key === 'Enter') onPick(SLIDES[at].id);
+        }}
+        onPointerDown={(e) => {
+          drag.current = { x: e.clientX, y: e.clientY, pos, moved: false };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d) return;
+          const dx = e.clientX - d.x, dy = e.clientY - d.y;
+          // touch: only sideways swipes spin (vertical ones scroll the page); mouse: either way
+          const delta = e.pointerType === 'mouse' ? (Math.abs(dy) > Math.abs(dx) ? dy : dx) : dx;
+          if (!d.moved && Math.abs(delta) > 6) {
+            d.moved = true;
+            setDragging(true);
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }
+          if (d.moved) setPos(d.pos - delta / unit());
+        }}
+        onPointerUp={() => {
+          const d = drag.current;
+          drag.current = null;
+          if (d?.moved) {
+            setDragging(false);
+            setPos((p) => Math.round(p));
+          }
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+          setDragging(false);
+          setPos((p) => Math.round(p));
+        }}
+      >
+        {SLIDES.map((sf, i) => {
+          const d = wrap(i - pos);
+          const fade = Math.max(0, 1 - Math.abs(d) * 1.15); // only the front board shows at rest
+          return (
+            <button
+              key={sf.id}
+              className={`wheel-board ${Math.round(d) === 0 ? 'is-front' : ''}`}
+              style={{ transform: `rotate(${-d * STEP}deg)`, opacity: fade, zIndex: 10 - Math.round(Math.abs(d)) }}
+              tabIndex={-1}
+              aria-hidden={Math.round(d) !== 0}
+              aria-label={`Start a new ${sf.label.toLowerCase()} board`}
+              onClick={() => {
+                if (drag.current?.moved || dragging) return;
+                if (Math.round(d) === 0) onPick(sf.id);
+              }}
+            >
+              <span className={`hero-cork surface-${sf.id}`} style={{ backgroundColor: SURFACE_BASE[sf.id], backgroundImage: `url(${texture(sf.id)})` }}>
+                <span className="hero-cta">
+                  <Icon name="plus" size={18} /> start a {sf.label.toLowerCase()} board
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
