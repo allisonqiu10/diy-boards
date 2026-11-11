@@ -221,7 +221,7 @@ function HeroWheel({ onPick }: { onPick: (s: Surface) => void }) {
     <section className="hero">
       <div className="hero-text">
         <h1 className="hero-title">diy board</h1>
-        <p className="hero-sub">scrapbook | pinboard | magnet board</p>
+        <p className="hero-sub">create your own memory board</p>
       </div>
 
       <div

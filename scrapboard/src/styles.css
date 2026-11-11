@@ -218,30 +218,25 @@ textarea.note-text { border: 0; background: rgba(255,255,255,.18); resize: none;
   padding: 24px 8px 6px 33px;
   clip-path: polygon(0 7px, 5% 3px, 9% 8px, 14% 2px, 19% 6px, 24% 1px, 29% 7px, 34% 3px, 40% 8px, 45% 2px, 51% 6px, 56% 1px, 61% 7px, 67% 3px, 72% 8px, 78% 2px, 83% 6px, 88% 1px, 94% 7px, 100% 3px, 100% 100%, 0 100%);
 }
-/* Ticket stub: white card stock, blue serif ink, notched corners,
-   and a plain perforated tear-off on the right */
+/* Ticket stub: white card stock, blue serif ink, notched corners */
 .note-ticket {
   --tk-ink: #2B45A8;
-  --tk-perf: 77%;
   background-color: #FFFFFF;
   background-image:
     radial-gradient(circle at 18% 32%, rgba(60, 50, 40, .07) 0 .5px, transparent .9px),
     radial-gradient(circle at 63% 71%, rgba(60, 50, 40, .06) 0 .45px, transparent .8px);
   background-size: 41px 37px, 53px 47px;
   color: var(--tk-ink);
-  padding: 12px calc(100% - var(--tk-perf) + 12px) 8px 14px;
+  padding: 12px 16px 8px;
   --tk-notch: radial-gradient(circle 7px at 0 0, transparent 6.5px, #000 7px),
     radial-gradient(circle 7px at 100% 0, transparent 6.5px, #000 7px),
     radial-gradient(circle 7px at 0 100%, transparent 6.5px, #000 7px),
-    radial-gradient(circle 7px at 100% 100%, transparent 6.5px, #000 7px),
-    radial-gradient(circle 6px at var(--tk-perf) 0, transparent 5.5px, #000 6px),
-    radial-gradient(circle 6px at var(--tk-perf) 100%, transparent 5.5px, #000 6px);
+    radial-gradient(circle 7px at 100% 100%, transparent 6.5px, #000 7px);
   -webkit-mask: var(--tk-notch);
   -webkit-mask-composite: source-in;
   mask: var(--tk-notch);
   mask-composite: intersect;
 }
-.note-ticket::before { content: ''; position: absolute; left: var(--tk-perf); top: 8px; bottom: 8px; border-left: 1px dashed color-mix(in srgb, var(--tk-ink) 55%, transparent); }
 .note-ticket .note-text, .note-ticket textarea.note-text { color: var(--tk-ink); }
 .note-torn.font-pen { font-size: 15px; }
 .note-ticket.font-type { font-family: 'Newsreader', Georgia, serif; font-size: 12.5px; line-height: 18px; text-transform: uppercase; letter-spacing: .01em; color: var(--tk-ink); }
@@ -319,8 +314,10 @@ textarea.note-text { border: 0; background: rgba(255,255,255,.18); resize: none;
   display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: clamp(40px, 7vw, 120px);
   min-height: min(92vh, 860px); padding: 0 0 0 var(--gutter);
 }
-.hero-title { font-family: var(--display); font-weight: 400; font-size: clamp(64px, 8.4vw, 124px); line-height: 1.05; color: #B4BDCA; margin: 0 0 6px -0.04em; letter-spacing: 0; }
-.hero-sub { font-family: var(--ui); font-size: clamp(18px, 1.9vw, 26px); color: var(--ink); margin: 0; letter-spacing: 0.005em; word-spacing: 0.08em; white-space: nowrap; }
+.hero-text { --ts: clamp(64px, 8.4vw, 124px); }
+.hero-title { font-family: var(--display); font-weight: 400; font-size: var(--ts); line-height: 1.05; color: #B4BDCA; margin: 0 0 0 -0.04em; letter-spacing: 0; }
+/* tucked in where the tail of the y swoops down */
+.hero-sub { font-family: var(--ui); font-size: clamp(18px, 1.9vw, 26px); color: var(--ink); margin: calc(var(--ts) * -0.15) 0 0 calc(var(--ts) * 0.74); letter-spacing: 0.005em; word-spacing: 0.08em; white-space: nowrap; }
 .hero { overflow: clip; }
 .wheel {
   --bw: clamp(420px, 53vw, 900px); --R: calc(var(--bw) * 1.35);
@@ -488,7 +485,6 @@ textarea.note-text { border: 0; background: rgba(255,255,255,.18); resize: none;
 .paper-swatch.note-sticky { background-color: #D3E2F6; width: 50px; }
 .paper-swatch.note-torn { width: 46px; height: 58px; background-position: 0 0, 0 4px; clip-path: polygon(0 5px, 12% 1px, 25% 5px, 38% 0, 50% 4px, 62% 1px, 75% 5px, 88% 0, 100% 4px, 100% 100%, 0 100%); }
 .paper-swatch.note-ticket { height: 32px; margin: 9px 0; }
-.paper-swatch.note-ticket::before { top: 5px; bottom: 5px; }
 .paper-name { font-size: 12.5px; font-weight: 700; }
 .tape-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .tape-grid button { width: 100%; height: 44px; border: 0; background: rgba(255,255,255,.45); border-radius: 12px; display: grid; place-items: center; cursor: grab; }
