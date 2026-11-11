@@ -34,7 +34,7 @@ export function sampleBoards(): Board[] {
     photo('night', 'polaroid', 1205, 310, 1.35, 4, 'gem', { caption: '3am' }),
     note('torn', 'pen', 'senior year list:\n- game day\n- one last formal\n- finish capstone\n- don\'t cry at grad', 255, 720, 1.2, -3, 'rhinestone'),
     photo('mems-1', 'camera', 600, 700, 1.15, -4, 'none', { back: 'The girls.' }),
-    note('ticket', 'type', 'HOMECOMING\nADMIT ONE\nSEC 112 · ROW 8', 950, 745, 1.3, 3, 'none'),
+    note('ticket', 'type', 'HOMECOMING\nOCTOBER 18\nSEC 112 · ROW 8', 950, 745, 1.3, 3, 'none'),
     note('sticky', 'pen', 'last first day\nof school', 1225, 760, 1.1, -5, 'bead', '#B9D0EE'),
   ];
 
@@ -59,7 +59,7 @@ export function sampleBoards(): Board[] {
   return [
     { id: 'sample-senior', title: 'Senior Year', date: 'Class of 2026', surface: 'sky', elements: senior,
       box: box(['mems-2', 'mems-5', 'formal', 'white-dress', 'garden', 'fall', 'night', 'mems-1', 'mems-7', 'portrait']), createdAt: now - 9e8, updatedAt: now - 2e5 },
-    { id: 'sample-club', title: 'Club Mems', date: 'Hack4Impact + PEM', surface: 'paper', elements: club,
+    { id: 'sample-club', title: 'Club Mems', date: 'Junior & senior year', surface: 'paper', elements: club,
       box: box(['h4i-1', 'h4i-2', 'pem-1', 'pem-2', 'pem-3', 'pem-4']), createdAt: now - 2e9, updatedAt: now - 4e5 },
     { id: 'sample-summer', title: "Summer '25", date: 'Summer 2025', surface: 'sky', elements: summer,
       box: box(['mems-3', 'mems-6', 'mems-4', 'statue']), createdAt: now - 3e8, updatedAt: now - 6e5 },

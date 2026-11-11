@@ -15,6 +15,8 @@ import { useHistory } from '../editor/useHistory';
 import { DRAG_MIME, MemoryBox } from '../editor/MemoryBox';
 import type { DragPayload, FrameKind, Tab } from '../editor/MemoryBox';
 import { SelectionToolbar } from '../editor/SelectionToolbar';
+import { StripPrinter } from '../editor/StripPrinter';
+import type { PrintTarget } from '../editor/StripPrinter';
 import { go } from '../App';
 
 interface Doc {
@@ -43,7 +45,7 @@ interface Toast {
   action?: { label: string; fn: () => void };
 }
 
-const NOTE_TEXT: Record<NotePaper, string> = { index: '', sticky: '', torn: '', ticket: 'ADMIT ONE' };
+const NOTE_TEXT: Record<NotePaper, string> = { index: '', sticky: '', torn: '', ticket: '' };
 const pinColor = () => PIN_COLORS[Math.floor(Math.random() * PIN_COLORS.length)];
 const deg = (r: number) => (r * 180) / Math.PI;
 const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
@@ -61,7 +63,6 @@ export function Editor({ id }: { id: string }) {
   const [fresh, setFresh] = useState<string | null>(null);
   const [gestureMode, setGestureMode] = useState<Gesture['mode'] | null>(null);
   const [tab, setTab] = useState<Tab>('photos');
-  const [format, setFormat] = useState<PhotoFormat>('print');
   const [save, setSave] = useState<{ state: SaveState; at: number }>({ state: 'saved', at: Date.now() });
   const [toast, setToast] = useState<Toast | null>(null);
   const [surfaceMenu, setSurfaceMenu] = useState(false);
@@ -69,6 +70,7 @@ export function Editor({ id }: { id: string }) {
   const [exporting, setExporting] = useState(false);
   const [stickers, setStickers] = useState<UserSticker[]>([]);
   const [stickerJob, setStickerJob] = useState<StickerStatus | null>(null);
+  const [printing, setPrinting] = useState<{ el: El; srcs: string[]; target: PrintTarget } | null>(null);
 
   const surfaceRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -164,10 +166,11 @@ export function Editor({ id }: { id: string }) {
   );
 
   const place = useCallback(
-    (el: El) => {
+    (el: El, quiet = false) => {
       const d = hist.get();
       hist.push({ ...d, elements: [...d.elements, el] });
       setSelected(el.id);
+      if (quiet) return; // it already arrived with its own animation
       setFresh(el.id);
       setTimeout(() => setFresh((f) => (f === el.id ? null : f)), 700);
     },
@@ -200,10 +203,23 @@ export function Editor({ id }: { id: string }) {
     return { x: clamp(x, 60, BOARD_W - 60), y: clamp(y, 60, BOARD_H - 60), rot: jitter(4), scale: 1 };
   };
 
-  const addPhoto = (p: BoxPhoto, at?: { x: number; y: number }, fmt: PhotoFormat = format) =>
+  const addPhoto = (p: BoxPhoto, at?: { x: number; y: number }, fmt: PhotoFormat = 'print') =>
     place({ id: uid(), type: 'photo', format: fmt, src: p.src, aspect: p.aspect, attach: DEFAULT_ATTACH[fmt], pinColor: pinColor(), ...spot(at) });
-  const addStrip = (ps: BoxPhoto[], at?: { x: number; y: number }) =>
-    place({ id: uid(), type: 'strip', srcs: ps.map((p) => p.src), attach: 'pin', pinColor: pinColor(), ...spot(at) });
+  /** Strips built in the memory box come out of a photo booth before landing on the board. */
+  const printStrip = (ps: BoxPhoto[]) => {
+    const srcs = ps.map((p) => p.src);
+    const el: El = { id: uid(), type: 'strip', srcs, attach: 'pin', pinColor: pinColor(), ...spot() };
+    const sr = surfaceRef.current?.getBoundingClientRect();
+    const st = stageRef.current?.getBoundingClientRect();
+    if (!sr || !st || printing) return place(el);
+    const k = sr.width / BOARD_W;
+    setSelected(null);
+    setPrinting({
+      el,
+      srcs,
+      target: { cx: sr.left - st.left + el.x * k, cy: sr.top - st.top + el.y * k, width: baseSize(el).w * k * el.scale, rot: el.rot },
+    });
+  };
   /** An empty frame, waiting for photos to be dropped in. */
   const addFrame = (f: FrameKind, at?: { x: number; y: number }) => {
     if (f === 'strip') place({ id: uid(), type: 'strip', srcs: ['', '', ''], attach: 'pin', pinColor: pinColor(), ...spot(at) });
@@ -696,8 +712,6 @@ export function Editor({ id }: { id: string }) {
           used={used}
           tab={tab}
           setTab={setTab}
-          format={format}
-          setFormat={setFormat}
           onUpload={(f) => upload(f)}
           onRemove={removeFromBox}
           fillTarget={emptySlot(sel) >= 0}
@@ -707,7 +721,7 @@ export function Editor({ id }: { id: string }) {
             if (sel && slot >= 0) fillSlot(sel.id, slot, p);
             else addPhoto(p);
           }}
-          onStrip={(ps) => addStrip(ps)}
+          onStrip={printStrip}
           onFrame={(f) => addFrame(f)}
           stickers={stickers}
           stickerJob={stickerJob}
@@ -722,6 +736,16 @@ export function Editor({ id }: { id: string }) {
         />
 
         <main className="stage" ref={stageRef}>
+          {printing && (
+            <StripPrinter
+              srcs={printing.srcs}
+              target={printing.target}
+              onDone={() => {
+                place(printing.el, true);
+                setPrinting(null);
+              }}
+            />
+          )}
           <div className="stage-fit" ref={fitBox}>
             <div className="board-holder" style={{ width: (BOARD_W + FRAME * 2) * scale, height: (BOARD_H + FRAME * 2) * scale, ['--k' as string]: scale }}>
               <div

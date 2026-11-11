@@ -11,7 +11,15 @@ const db = createStore('pinned-scrapboards', 'boards');
 const SEEDED = 'pinned:seeded:v13';
 
 async function ensureSeeded() {
-  if (!localStorage.getItem(SEEDED)) await restoreSamples();
+  if (!localStorage.getItem(SEEDED)) return restoreSamples();
+  // One-off fix for boards seeded earlier: the "When" line held club names, not a time.
+  const club = await get<Board>('sample-club', db);
+  if (club?.date === 'Hack4Impact + PEM') await set(club.id, { ...club, date: 'Junior & senior year' }, db);
+  // The sample ticket now shows a date line instead of repeating ADMIT ONE.
+  const senior = await get<Board>('sample-senior', db);
+  const OLD = 'HOMECOMING\nADMIT ONE\nSEC 112 · ROW 8';
+  if (senior?.elements.some((e) => e.type === 'note' && e.text === OLD))
+    await set(senior.id, { ...senior, elements: senior.elements.map((e) => (e.type === 'note' && e.text === OLD ? { ...e, text: 'HOMECOMING\nOCTOBER 18\nSEC 112 · ROW 8' } : e)) }, db);
 }
 
 export async function listBoards(): Promise<Board[]> {

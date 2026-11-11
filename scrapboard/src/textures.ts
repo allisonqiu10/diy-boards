@@ -17,7 +17,7 @@ function rand(seed: number) {
 }
 
 const BASE: Record<Surface, string> = {
-  sky: '#D9E6F5',
+  sky: '#DCE4E3',
   cork: '#C2956A',
   linen: '#ECE4D4',
   kraft: '#C7A57B',
@@ -54,7 +54,7 @@ export function texture(surface: Surface): string {
     for (let i = 0; i < 260; i++) dot(r() * T, r() * T, 1.5 + r() * 2.6, r() > 0.5 ? '#6E4C2B' : '#DDBB8E', 0.08 + r() * 0.16);
     for (let i = 0; i < 900; i++) dot(r() * T, r() * T, 0.35, '#3D2A16', 0.25 + r() * 0.3);
   } else if (surface === 'linen' || surface === 'sky') {
-    const dark = surface === 'sky' ? '#6F8FBD' : '#9C8E73';
+    const dark = surface === 'sky' ? '#7D9393' : '#9C8E73';
     g.lineWidth = 1;
     for (let i = 0; i < T; i += 2) {
       g.globalAlpha = 0.05 + r() * 0.08;
@@ -63,7 +63,7 @@ export function texture(surface: Surface): string {
       g.globalAlpha = 0.04 + r() * 0.07;
       g.beginPath(); g.moveTo(i + 0.5, 0); g.lineTo(i + 0.5 + (r() - 0.5), T); g.stroke();
     }
-    for (let i = 0; i < 500; i++) dot(r() * T, r() * T, 0.5 + r(), surface === 'sky' ? '#5F7FAE' : '#8C7C5E', 0.05 + r() * 0.08);
+    for (let i = 0; i < 500; i++) dot(r() * T, r() * T, 0.5 + r(), surface === 'sky' ? '#6E8584' : '#8C7C5E', 0.05 + r() * 0.08);
   } else if (surface === 'kraft') {
     for (let i = 0; i < 1400; i++) dot(r() * T, r() * T, 0.4 + r() * 1.1, r() > 0.5 ? '#8E6B43' : '#E3C59B', 0.08 + r() * 0.2);
     g.lineCap = 'round';

@@ -139,7 +139,12 @@ function Front({ el, editing, onText, onDone }: { el: El; editing?: Editing; onT
           {el.srcs.map((s, i) => (
             <div className="strip-frame" key={i} data-slot={i}>{s ? <img src={s} alt="" draggable={false} /> : <EmptySlot small />}</div>
           ))}
-          <div className="strip-label">{el.caption || '· · ·'}</div>
+          {editing === 'caption' ? (
+            <EditableText className="strip-label" value={el.caption ?? ''} placeholder="write a caption" multiline={false}
+              onChange={(v) => onText?.('caption', v)} onDone={onDone} />
+          ) : (
+            <div className="strip-label">{el.caption || '· · ·'}</div>
+          )}
         </div>
       );
     case 'sticker':

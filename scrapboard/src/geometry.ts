@@ -19,7 +19,7 @@ export const NOTE_SIZES: Record<NotePaper, { w: number; h: number; label: string
   index: { w: 5 * IN, h: 3 * IN, label: 'Index card' },
   sticky: { w: 3 * IN, h: 3 * IN, label: 'Sticky note' },
   torn: { w: 4 * IN, h: 5 * IN, label: 'Notebook page' },
-  ticket: { w: 4.6 * IN, h: 2 * IN, label: 'Ticket stub' },
+  ticket: { w: 5.2 * IN, h: 2 * IN, label: 'Ticket stub' },
 };
 
 /** The object's real-world footprint before scaling. */

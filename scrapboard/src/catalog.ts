@@ -40,14 +40,18 @@ export const TAPES: { pattern: TapePattern; label: string }[] = [
 ];
 
 export const PIN_COLORS = ['#4470B0', '#E06A55', '#E8B44C', '#7FA3CF', '#F4F7FB'];
-/** Sticky notes in the board's palette: sky, cornflower, periwinkle, ice. */
-export const STICKY_TINTS = ['#D3E2F6', '#B9D0EE', '#DCDFF7', '#EEF4FC'];
+/** Sticky notes in the board's palette. */
+// Soft paper tints: sage, blush, butter, lavender
+export const STICKY_TINTS = ['#DCE5E1', '#EDDCE0', '#EFE5CF', '#DFE0EE'];
 
 /** Older yellow/peach notes are shown in the nearest new colour. */
-export const LEGACY_TINTS: Record<string, string> = { '#FCE7A2': '#D3E2F6', '#F7CDB4': '#DCDFF7', '#F7D5C4': '#DCDFF7', '#D7E4F4': '#D3E2F6', '#E6F0FB': '#EEF4FC' };
+export const LEGACY_TINTS: Record<string, string> = {
+  '#FCE7A2': '#EFE5CF', '#F7CDB4': '#EDDCE0', '#F7D5C4': '#EDDCE0', '#D7E4F4': '#DCE5E1', '#E6F0FB': '#DFE0EE',
+  '#D3E2F6': '#DCE5E1', '#B9D0EE': '#DCE5E1', '#DCDFF7': '#DFE0EE', '#EEF4FC': '#EDDCE0',
+};
 
 export const SURFACES: { id: Surface; label: string; note: string }[] = [
-  { id: 'sky', label: 'Sky', note: 'Soft blue linen' },
+  { id: 'sky', label: 'Mist', note: 'Soft blue-grey linen' },
   { id: 'cork', label: 'Cork', note: 'Like the original' },
   { id: 'linen', label: 'Linen', note: 'Warm, quiet' },
   { id: 'kraft', label: 'Kraft', note: 'Brown paper' },

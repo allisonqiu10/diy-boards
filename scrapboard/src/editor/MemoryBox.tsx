@@ -22,8 +22,6 @@ interface Props {
   used: Set<string>;
   tab: Tab;
   setTab: (t: Tab) => void;
-  format: PhotoFormat;
-  setFormat: (f: PhotoFormat) => void;
   /** a frame with an empty slot is selected, so clicking a photo fills it */
   fillTarget: boolean;
   /** something that can be hung up is selected */
@@ -46,13 +44,6 @@ const drag = (payload: DragPayload) => (e: DragEvent) => {
   e.dataTransfer.setData(DRAG_MIME, JSON.stringify(payload));
   e.dataTransfer.effectAllowed = 'copy';
 };
-
-const FORMATS: { id: PhotoFormat; label: string; size: string }[] = [
-  { id: 'print', label: 'Print', size: '4×6' },
-  { id: 'polaroid', label: 'Polaroid', size: '3.5×4.2' },
-  { id: 'camera', label: 'Camera', size: 'digicam' },
-  { id: 'postcard', label: 'Postcard', size: '6×4' },
-];
 
 const FRAMES: { id: FrameKind; label: string; note: string }[] = [
   { id: 'polaroid', label: 'Polaroid', note: 'Room to write underneath' },
@@ -148,20 +139,7 @@ export function MemoryBox(p: Props) {
                   <div className="strip-banner">
                     <strong>Click a photo to put it in the selected frame</strong>
                   </div>
-                ) : stripPick === null ? (
-                  <>
-                    <div className="label-row">Frame new photos as</div>
-                    <div className="seg-format" role="radiogroup" aria-label="Frame">
-                      {FORMATS.map((f) => (
-                        <button key={f.id} role="radio" aria-checked={p.format === f.id} className={p.format === f.id ? 'is-on' : ''} onClick={() => p.setFormat(f.id)}>
-                          <span className={`fmt-glyph fmt-${f.id}`} aria-hidden />
-                          {f.label}
-                          <small>{f.size}</small>
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                ) : (
+                ) : stripPick === null ? null : (
                   <div className="strip-banner">
                     <strong>Choose 2–4 photos for the strip</strong>
                     <span>{stripPick.length} chosen</span>
