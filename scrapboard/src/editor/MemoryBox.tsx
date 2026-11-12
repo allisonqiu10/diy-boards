@@ -95,7 +95,7 @@ export function MemoryBox(p: Props) {
     >
       <div className="box-head">
         <h2>Memory box</h2>
-        <p>Everything waits here until you choose where it belongs.</p>
+        <p>Store your memories here until you pin them!</p>
       </div>
 
       <div className="tabs" role="tablist">

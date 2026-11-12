@@ -781,8 +781,8 @@ export function Editor({ id }: { id: string }) {
                   {els.length === 0 && (
                     <div className="board-empty no-export">
                       <div className="board-empty-card">
-                        <p className="hand">An empty board.</p>
-                        <p>Start with one memory that matters. Choose a photo from your memory box, or drag one straight onto the board.</p>
+                        <p className="hand">Empty board</p>
+                        <p>Let’s fill it up! Pick a favorite photo from your memory box, or drag one right onto the board to get started.</p>
                       </div>
                     </div>
                   )}
