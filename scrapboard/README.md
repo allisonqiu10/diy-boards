@@ -8,8 +8,6 @@ A working prototype for the Writing Across Media remediation project: a physical
 
 **Live prototype:** <https://info-303-project.vercel.app/>
 
-The earlier GitHub Pages copy (<https://allisonqiu10.github.io/info-303-site/>) is still online. Boards are saved per web address in each browser, so anything saved on the GitHub Pages copy stays there and doesn't appear on the Vercel site.
-
 ---
 
 ## Deploying
@@ -20,14 +18,6 @@ The live site is hosted on **Vercel** (Hobby plan) and deploys straight from thi
 - **Project settings** (Vercel → info-303-project → Settings → Build and Deployment): Framework preset **Vite**, Root Directory **`scrapboard`**, Build Command **`npm run build`**, Output Directory **`dist`**. No environment variables are needed.
 - **Share only the production URL** (`info-303-project.vercel.app`). The per-deployment URLs Vercel generates (`info-303-project-<hash>-….vercel.app`) are protected and ask for a login.
 - Hash routing (`#/board/…`) and the relative Vite `base` mean no rewrites or extra config are needed.
-
-### Legacy GitHub Pages copy
-
-Before Vercel, the site was published to GitHub Pages from a separate public repo (`info-303-site`) that holds a snapshot of these files. That copy is still up. To refresh it, commit here and run this from the `info 303` folder:
-
-```bash
-./scripts/publish-site.sh
-```
 
 ## Run it
 

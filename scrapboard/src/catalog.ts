@@ -1,6 +1,6 @@
 import type { Attach, PhotoFormat, Surface, TapePattern } from './types';
 
-/** Works both at the site root (dev) and under /info-303-project/ (GitHub Pages). */
+/** Resolved against Vite's base, so asset paths work wherever the site is served from. */
 export const P = `${import.meta.env.BASE_URL}assets/photos/`;
 
 export interface StickerDef {
