@@ -6,19 +6,28 @@ A working prototype for the Writing Across Media remediation project: a physical
 
 **Short answer:** the app keeps the *board*, a defined physical object with real proportions, and gives up the *material*: anything can be resized, turned over, rearranged and undone. Selection, the step that gave the physical board its meaning, happens on purpose. Photos go into a **memory box** first, and only the ones you choose get pinned up.
 
-**Live prototype:** <https://allisonqiu10.github.io/info-303-site/>
+**Live prototype:** <https://info-303-project.vercel.app/>
+
+The earlier GitHub Pages copy (<https://allisonqiu10.github.io/info-303-site/>) is still online. Boards are saved per web address in each browser, so anything saved on the GitHub Pages copy stays there and doesn't appear on the Vercel site.
 
 ---
 
-## Publish an update to the live site
+## Deploying
 
-The source repo (`info-303-project`) is private. The live site is deployed from a separate public repo (`info-303-site`) that holds only a clean snapshot of the current files. After committing your changes, run this from the `info 303` folder:
+The live site is hosted on **Vercel** (Hobby plan) and deploys straight from this private repo, `allisonqiu10/info-303-project`. Visitors don't need a Vercel or GitHub account.
+
+- **To update the live site,** commit and push to `main`. Vercel rebuilds and publishes automatically, usually within a minute. Pushes to other branches get their own preview links, which need a Vercel login.
+- **Project settings** (Vercel → info-303-project → Settings → Build and Deployment): Framework preset **Vite**, Root Directory **`scrapboard`**, Build Command **`npm run build`**, Output Directory **`dist`**. No environment variables are needed.
+- **Share only the production URL** (`info-303-project.vercel.app`). The per-deployment URLs Vercel generates (`info-303-project-<hash>-….vercel.app`) are protected and ask for a login.
+- Hash routing (`#/board/…`) and the relative Vite `base` mean no rewrites or extra config are needed.
+
+### Legacy GitHub Pages copy
+
+Before Vercel, the site was published to GitHub Pages from a separate public repo (`info-303-site`) that holds a snapshot of these files. That copy is still up. To refresh it, commit here and run this from the `info 303` folder:
 
 ```bash
 ./scripts/publish-site.sh
 ```
-
-GitHub Actions rebuilds the site, and it's live a minute or two later.
 
 ## Run it
 
