@@ -50,12 +50,12 @@ The site covers making a board, decorating it, looking back on it and saving it 
 
 ### Success criteria:
 
-| Goal | Where it stands |
+| What I hoped for | How it went |
 |---|---|
-| A new visitor can start a board and pin a photo without instructions | The steps work from start to finish, but it still needs testing with real first-time visitors |
-| Boards are still there when you come back | Met, in the same browser |
-| The main features work by mouse, touch and keyboard, on phone, tablet and computer sizes | Met in Chrome, using simulated touch and screen sizes |
-| Text contrast and keyboard use meet WCAG AA | Passes automated checks and keyboard testing, but not yet tested with screen reader users |
+| Someone new can start a board and pin a photo without being told how | All the steps work, but I still want to watch someone try it for the first time |
+| Your boards are still there when you come back | Yes, as long as you use the same browser |
+| You can use it on a phone, tablet or computer, with a mouse, touch or a keyboard | Yes in Chrome, though I tested the phone and tablet versions on a computer and not on real devices |
+| The text is easy to read, and you can do everything without a mouse | Yes, it passes automated WCAG AA checks and works by keyboard, but I haven't tried it with people who use screen readers |
 
 ## Features
 
