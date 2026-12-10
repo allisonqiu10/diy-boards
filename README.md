@@ -31,7 +31,8 @@ A working prototype for the Writing Across Media remediation project: a physical
 Requires Node 18+.
 
 ```bash
-cd scrapboard
+git clone https://github.com/allisonqiu10/diy-boards.git
+cd diy-boards/scrapboard
 npm install
 npm run dev
 ```
@@ -77,8 +78,8 @@ Open <http://localhost:5183>. `npm run build` type-checks the project and writes
 The live site is hosted on **Vercel** (Hobby plan) and deploys straight from this repo. Visitors don't need a Vercel or GitHub account.
 
 - **To update the live site,** commit and push to `main`. Vercel rebuilds and publishes automatically, usually within a minute. Pushes to other branches get their own preview links, which need a Vercel login.
-- **Project settings** (Vercel → info-303-project → Settings → Build and Deployment): Framework preset **Vite**, Root Directory **`scrapboard`**, Build Command **`npm run build`**, Output Directory **`dist`**. No environment variables are needed.
-- **Share only the production URL,** `diy-boards.vercel.app`. The original address, `info-303-project.vercel.app`, shows the same site and stays up because boards are saved per address: a board made at one doesn't appear at the other. The per-deployment URLs Vercel generates (`info-303-project-<hash>-….vercel.app`) are protected and ask for a login.
+- **Project settings** (Vercel → diy-boards → Settings → Build and Deployment): Framework preset **Vite**, Root Directory **`scrapboard`**, Build Command **`npm run build`**, Output Directory **`dist`**. No environment variables are needed.
+- **Share the production URL,** <https://diy-boards.vercel.app/>. The links Vercel generates for individual versions ask for a login.
 - Hash routing (`#/board/…`) and the relative Vite `base` mean no rewrites or extra config are needed.
 
 ---
