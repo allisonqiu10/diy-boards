@@ -34,6 +34,29 @@ Small screens were the biggest challenge, since fitting a whole board on a phone
 
 If I started again, I would design for phones and keyboards from the beginning, because adding them later meant going back over decisions that I thought were already settled.
 
+## Project overview
+
+### Goals:
+
+To make scrapbooking more accessible by bringing it online, while keeping the parts that make it feel personal: choosing photos, arranging them and writing notes.
+
+### Audience:
+
+People who like the idea of scrapbooking but don't have the supplies, the wall space or the confidence to start, especially students who want to hold on to a semester, a trip or a group of friends.
+
+### Scope:
+
+The site covers making a board, decorating it, looking back on it and saving it as an image. Accounts, sharing and syncing between devices were left out on purpose, so that it stays a personal keepsake rather than a social platform.
+
+### Success criteria:
+
+| Goal | Where it stands |
+|---|---|
+| A new visitor can start a board and pin a photo without instructions | The steps work from start to finish, but it still needs testing with real first-time visitors |
+| Boards are still there when you come back | Met, in the same browser |
+| The main features work by mouse, touch and keyboard, on phone, tablet and computer sizes | Met in Chrome, using simulated touch and screen sizes |
+| Text contrast and keyboard use meet WCAG AA | Passes automated checks and keyboard testing, but not yet tested with screen reader users |
+
 ## Features
 
 ### What you can do:
@@ -93,9 +116,7 @@ Then open <http://localhost:5183>. `npm run build` checks the code and makes the
 | [`scrapboard/src/components`](scrapboard/src/components) | The board, the objects on it, menus and pop-ups |
 | [`scrapboard/src/styles.css`](scrapboard/src/styles.css) | All the styles |
 
-## Known issues and future work
-
-### Known issues:
+## Known issues
 
 - Boards stay in one browser. They don't move between devices, and clearing site data deletes them.
 - iPhone HEIC photos can only be added in browsers that can open them, such as Safari. Elsewhere, convert them to JPEG first.
@@ -104,7 +125,7 @@ Then open <http://localhost:5183>. `npm run build` checks the code and makes the
 - A saved image shows the fronts of photos, not the writing on the backs.
 - It has been tested in Chrome at phone, tablet and desktop sizes, but not on a wide range of real devices.
 
-### What's next:
+## Future work
 
 - Back up a board to a file and open it on another device
 - Select and move several things at once
