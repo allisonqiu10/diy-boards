@@ -95,6 +95,7 @@ export function Editor({ id }: { id: string }) {
   const textBefore = useRef<Doc | null>(null);
   const skipSave = useRef(true);
   const dirty = useRef(false);
+  const seen = useRef(0); // updatedAt of the version on screen
   const flipTimer = useRef<number>();
   const metaRef = useRef(meta);
   metaRef.current = meta;
@@ -106,14 +107,43 @@ export function Editor({ id }: { id: string }) {
     listStickers().then(setStickers).catch(() => {}); // the board still works without them
   }, []);
 
+  const show = (b: Board) => {
+    skipSave.current = true;
+    seen.current = b.updatedAt;
+    setMeta({ title: b.title, date: b.date, box: b.box, createdAt: b.createdAt });
+    hist.reset({ elements: b.elements, surface: b.surface });
+  };
+
   useEffect(() => {
     getBoard(id).then((b) => {
       if (!b) return setMissing('board');
-      skipSave.current = true;
-      setMeta({ title: b.title, date: b.date, box: b.box, createdAt: b.createdAt });
-      hist.reset({ elements: b.elements, surface: b.surface });
+      show(b);
       setDrawer(b.elements.length === 0); // a new board starts with the box open
     }).catch(() => setMissing('error'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  // The same board can be open in two tabs. Coming back to this one picks up what changed in the
+  // other, so an old copy never saves over newer work.
+  useEffect(() => {
+    const onReturn = () => {
+      if (document.visibilityState !== 'visible' || dirty.current || !metaRef.current) return;
+      getBoard(id).then((b) => {
+        if (dirty.current || gesture.current) return;
+        if (!b) return setMissing('board');
+        if (b.updatedAt <= seen.current) return;
+        setSelected(null);
+        setFlipped(null);
+        setEditing(null);
+        show(b);
+      }).catch(() => {}); // keep what's on screen
+    };
+    window.addEventListener('focus', onReturn);
+    document.addEventListener('visibilitychange', onReturn);
+    return () => {
+      window.removeEventListener('focus', onReturn);
+      document.removeEventListener('visibilitychange', onReturn);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
   useScreen(meta ? `Editing ${meta.title || 'Untitled board'}` : null);
@@ -127,8 +157,9 @@ export function Editor({ id }: { id: string }) {
     dirty.current = false;
     setSave((s) => ({ ...s, state: 'saving' }));
     try {
-      const b: Board = { id, title: m.title, date: m.date, box: m.box, createdAt: m.createdAt, elements: d.elements, surface: d.surface, updatedAt: Date.now() };
+      const b: Board = { id, title: m.title.trim() || 'Untitled board', date: m.date, box: m.box, createdAt: m.createdAt, elements: d.elements, surface: d.surface, updatedAt: Date.now() };
       await saveBoard(b);
+      seen.current = b.updatedAt;
       setSave({ state: 'saved', at: Date.now() });
       return true;
     } catch {
@@ -663,7 +694,7 @@ export function Editor({ id }: { id: string }) {
         if (!el) return;
         e.preventDefault();
         write(el);
-      } else if (e.key.startsWith('Arrow')) {
+      } else if (e.key.startsWith('Arrow') && !mod && !e.altKey) {
         e.preventDefault();
         const el = hist.get().elements.find((x) => x.id === selected);
         if (!el) return;
@@ -741,7 +772,7 @@ export function Editor({ id }: { id: string }) {
             <Icon name="back" />
           </button>
           <div className="title-block">
-            <input className="title-input" value={meta.title} onChange={(e) => setMeta({ ...meta, title: e.target.value })} aria-label="Board title" maxLength={60} />
+            <input className="title-input" value={meta.title} placeholder="Untitled board" onChange={(e) => setMeta({ ...meta, title: e.target.value })} aria-label="Board title" maxLength={60} />
             <input className="date-input" value={meta.date} placeholder="Add a date" onChange={(e) => setMeta({ ...meta, date: e.target.value })} aria-label="Board date" maxLength={40} />
           </div>
         </div>

@@ -8,9 +8,9 @@ A place to make memory boards online, the way you would with a corkboard, printe
 
 ## Why I made it
 
-Although I take photos constantly, most of them disappear into my camera roll and are never looked at again. Making a real board feels different because the space is limited, so I have to decide which memories matter, choose where each one goes, and live with what doesn't fit.
+I enjoy scrapbooking, and I especially like creating personalized scrapbooks for my friends, because choosing the photos and writing the little notes is a way of showing someone which memories matter to me. However, scrapbooking also takes printed photos, supplies, space and a lot of time, which can keep people from ever starting. I made this site so that the experience could be more accessible to others, since all you need is a browser and a few photos you care about.
 
-I wanted to bring that process to the screen without losing what makes it meaningful. Photos go into a **memory box** first, and only the ones you choose get pinned up, which means that nothing lands on the board by accident. Once they're there, they behave like real prints: you can hang them with pins, tape or clips, write on them, and turn them over to read what's on the back. At the same time, you can do things that paper doesn't allow, such as resizing a photo, undoing a change, or starting a new board whenever you want.
+Even though it's online, I wanted it to keep what makes a handmade scrapbook meaningful. Photos go into a **memory box** first, and only the ones you choose get pinned up, which means that nothing lands on the board by accident. Once they're there, they behave like real prints: you can hang them with pins, tape or clips, write on them, and turn them over to read what's on the back. At the same time, you can do things that paper doesn't allow, such as resizing a photo, undoing a change, or starting a new board whenever you want.
 
 ## What you can do
 
@@ -69,11 +69,11 @@ Because the app depends so heavily on dragging, I wanted to make sure that it wa
 
 ## Reflection
 
-**What I kept from paper.** When I compared a physical board with a digital one, I realized that its edges matter more than its texture. A screen could scroll forever, but a board that never runs out of room never asks you to choose, so I kept every board at 36 × 24 inches and let photos arrive at the size of a real print.
+**What I kept from paper.** When I make a scrapbook for a friend, the page only has so much room, so every photo on it is there because I chose it. I realized that this limit matters more than the texture of the paper. A screen could scroll forever, but a board that never runs out of room never asks you to choose, so I kept every board at 36 × 24 inches and let photos arrive at the size of a real print.
 
 **What I changed for the screen.** Some things work better digitally than they do on a wall. Turning a photo over is the clearest example, because on a real board you would have to unpin it to read the back, whereas here the writing stays hidden until you go looking for it, which makes looking back feel like a small discovery.
 
-**What gets lost.** Even so, a digital board can't replace the feeling of paper, and it doesn't hang in a room where someone might notice it and ask about it. The shadows, the way an object lifts when you pick it up, and the pin that lands a moment after the photo are all attempts to bring some of that back, although I think of them as reminders of the real thing rather than replacements for it.
+**What gets lost.** Even so, a digital board can't replace the feeling of paper, and looking at a screen isn't the same as holding something a friend made for you. The shadows, the way an object lifts when you pick it up, and the pin that lands a moment after the photo are all attempts to bring some of that back, although I think of them as reminders of the real thing rather than replacements for it.
 
 **What was harder than expected.** Small screens were the biggest challenge, since fitting a whole board on a phone leaves each photo only about as wide as a thumb. Instead of shrinking the desktop layout, I had to rethink it: the memory box became a drawer, the tools moved to the bottom of the screen, and writing opens in a full-size box. Testing also showed me that a feature can look finished and still fail in ways that matter. For example, the app once said a board was saved even when saving had failed, which taught me that honest feedback is part of the design and not just a technical detail.
 

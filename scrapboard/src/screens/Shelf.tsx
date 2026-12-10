@@ -229,6 +229,7 @@ function HeroWheel({ onPick }: { onPick: (s: Surface) => void }) {
     // until the spin settles. Past the first or last surface, scrolling moves the page again,
     // so the wheel never traps anyone who just wants to reach their boards.
     const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return; // pinching to zoom the page
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       const now = Date.now();
       if (now >= wheelLock.current && atRef.current === (delta > 0 ? N - 1 : 0)) return;
@@ -270,6 +271,7 @@ function HeroWheel({ onPick }: { onPick: (s: Surface) => void }) {
         role="group"
         aria-label="Start a new board. Arrow keys change the surface."
         onKeyDown={(e) => {
+          if (e.metaKey || e.ctrlKey || e.altKey) return; // the browser's own shortcuts, like back
           if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); spin(1); }
           if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); spin(-1); }
         }}
@@ -279,6 +281,7 @@ function HeroWheel({ onPick }: { onPick: (s: Surface) => void }) {
         onPointerMove={(e) => {
           const d = drag.current;
           if (!d) return;
+          if (!e.buttons) return void (drag.current = null); // let go somewhere off the board
           const dx = e.clientX - d.x, dy = e.clientY - d.y;
           // touch: only sideways swipes spin (vertical ones scroll the page); mouse: either way
           const delta = e.pointerType === 'mouse' ? (Math.abs(dy) > Math.abs(dx) ? dy : dx) : dx;
