@@ -72,12 +72,12 @@ It works on phones, tablets and computers, with a mouse, touch or a keyboard.
 
 ### Pages:
 
-| Page | What it's for |
+| Page | Purpose |
 |---|---|
-| **My boards** | Start a board on any surface, and see the ones you've made |
-| **How it works** | What the site is for, the four steps, privacy and keyboard keys |
-| **Look back** | One finished board with no tools. Pick things up and turn them over |
-| **Editor** | The memory box, the board and the tools for whatever you've selected |
+| **My boards** | Start a board on any surface, or go back to one you've already made |
+| **How it works** | Learn what the site is for, the four steps to making a board, how your boards stay private, and the keyboard keys |
+| **Editor** | Add photos to your memory box, then pin, arrange and decorate them on the board |
+| **Look back** | Enjoy a finished board without the tools, and pick things up to see what's on the back |
 
 ### Privacy:
 
