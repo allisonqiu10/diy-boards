@@ -246,6 +246,7 @@ Features considered and left out on purpose: free-form drawing, filters, AI layo
 - **Photos and camera frame, chrome and rhinestone pins:** Allison's portfolio.
 - **Fonts:** Pinyon Script, Courier Prime and Newsreader (SIL Open Font License). Alte Haas Grotesk by Yann Le Coroller (free font).
 - **Libraries:** React, Vite and TypeScript. [`idb-keyval`](https://github.com/jakearchibald/idb-keyval) for IndexedDB, [`html-to-image`](https://github.com/bubkoo/html-to-image) for export, and [`@imgly/background-removal`](https://github.com/imgly/background-removal-js) for stickers (AGPL).
+- **About the history:** photos and fonts that are no longer used were removed from this repo's commit history before it was made public.
 - **Visual reference:** the paper-and-ink styling was inspired by <https://alittleloveforyou.vercel.app>.
 
 ## Code map
