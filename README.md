@@ -8,7 +8,9 @@ A working prototype for the Writing Across Media remediation project: a physical
 
 **Live site:** <https://diy-boards.vercel.app/>
 
-**Contents:** [Features](#features) · [Run it](#run-it) · [How it uses HTML, CSS and JavaScript](#how-it-uses-html-css-and-javascript) · [Accessibility](#accessibility) · [Responsive design](#responsive-design) · [Design](#product-structure) · [Reflection](#how-the-remediation-questions-shaped-the-design) · [Known limitations](#known-limitations) · [Credits](#credits) · [Code map](#code-map)
+![The editor: a blue linen board with Polaroids, prints, a photo strip, a camera and notes pinned to it, beside the memory box of photos](docs/editor.jpg)
+
+**Contents:** [Features](#features) · [Run it](#run-it) · [Deploying](#deploying) · [How it uses HTML, CSS and JavaScript](#how-it-uses-html-css-and-javascript) · [Accessibility](#accessibility) · [Responsive design](#responsive-design) · [Design](#product-structure) · [Reflection](#how-the-remediation-questions-shaped-the-design) · [Known limitations](#known-limitations) · [Credits](#credits) · [Code map](#code-map)
 
 ## Features
 
@@ -24,15 +26,6 @@ A working prototype for the Writing Across Media remediation project: a physical
 
 ---
 
-## Deploying
-
-The live site is hosted on **Vercel** (Hobby plan) and deploys straight from this private repo, `allisonqiu10/info-303-project`. Visitors don't need a Vercel or GitHub account.
-
-- **To update the live site,** commit and push to `main`. Vercel rebuilds and publishes automatically, usually within a minute. Pushes to other branches get their own preview links, which need a Vercel login.
-- **Project settings** (Vercel → info-303-project → Settings → Build and Deployment): Framework preset **Vite**, Root Directory **`scrapboard`**, Build Command **`npm run build`**, Output Directory **`dist`**. No environment variables are needed.
-- **Share only the production URL,** `diy-boards.vercel.app`. The original address, `info-303-project.vercel.app`, shows the same site and stays up because boards are saved per address: a board made at one doesn't appear at the other. The per-deployment URLs Vercel generates (`info-303-project-<hash>-….vercel.app`) are protected and ask for a login.
-- Hash routing (`#/board/…`) and the relative Vite `base` mean no rewrites or extra config are needed.
-
 ## Run it
 
 Requires Node 18+.
@@ -43,10 +36,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:5183>. `npm run build` type-checks the project and writes the production site to `dist/`, and `npm run preview` serves that build.
- No accounts, keys or network services. Everything is saved in your browser (IndexedDB).
-
-`npm run build` builds a static version into `dist/` (tested; it builds cleanly).
+Open <http://localhost:5183>. `npm run build` type-checks the project and writes the production site to `dist/`, and `npm run preview` serves that build. There are no accounts, keys or environment variables to set up.
 
 ### A five-minute test path
 
@@ -66,7 +56,7 @@ Open <http://localhost:5183>. `npm run build` type-checks the project and writes
 14. Change the surface (top bar: Mist, Cork, Linen, Kraft, Felt, White), then click **Save image** to download the board as a PNG.
 15. Go back home. The preview has updated. Scroll over the big board (or swipe it, or use the arrow keys) to spin through the surfaces, then click it to start a new one.
 
-### Keyboard
+### Keyboard shortcuts
 
 | Key | Action |
 |---|---|
@@ -82,6 +72,15 @@ Open <http://localhost:5183>. `npm run build` type-checks the project and writes
 | Esc | Finish writing / deselect |
 | ⌘S | Save now (it also saves automatically) |
 
+## Deploying
+
+The live site is hosted on **Vercel** (Hobby plan) and deploys straight from this repo. Visitors don't need a Vercel or GitHub account.
+
+- **To update the live site,** commit and push to `main`. Vercel rebuilds and publishes automatically, usually within a minute. Pushes to other branches get their own preview links, which need a Vercel login.
+- **Project settings** (Vercel → info-303-project → Settings → Build and Deployment): Framework preset **Vite**, Root Directory **`scrapboard`**, Build Command **`npm run build`**, Output Directory **`dist`**. No environment variables are needed.
+- **Share only the production URL,** `diy-boards.vercel.app`. The original address, `info-303-project.vercel.app`, shows the same site and stays up because boards are saved per address: a board made at one doesn't appear at the other. The per-deployment URLs Vercel generates (`info-303-project-<hash>-….vercel.app`) are protected and ask for a login.
+- Hash routing (`#/board/…`) and the relative Vite `base` mean no rewrites or extra config are needed.
+
 ---
 
 ## How it uses HTML, CSS and JavaScript
@@ -90,10 +89,10 @@ Open <http://localhost:5183>. `npm run build` type-checks the project and writes
 |---|---|
 | **HTML** | Each screen has one `<main>` and one `<h1>`, with headings in order (`<h1>` site, `<h2>` past boards, `<h3>` each board). Boards are `<article>`s, the memory box is an `<aside>`, choices are real `<fieldset>`s and radio buttons, pop-ups are native `<dialog>`s, and moving between screens uses real links. |
 | **CSS** | One stylesheet built on custom properties for colour, type, corners and shadows. Grid lays out the home page, photo grids and forms. Flexbox handles bars, toolbars and the editor. Notched tickets, torn paper and tape are masks, clip-paths and gradients, not images. 3D transforms turn photos over, and media queries adapt to size, touch and reduced motion. |
-| **JavaScript** | TypeScript throughout. React renders the interface from state. The undo history is a reducer that records each gesture as one step ([useHistory.ts](src/editor/useHistory.ts)). Photo shrinking, surface textures and sticker die-cutting are written directly against the Canvas API. |
-| **DOM manipulation** | Beyond React: measuring objects to place the toolbar and resize handles, finding what's under a dropped photo with `elementsFromPoint`, managing keyboard focus, `ResizeObserver` to fit the board to any window, and the Web Animations API for the photo booth ([StripPrinter.tsx](src/editor/StripPrinter.tsx)). |
-| **Event handling** | Pointer events for drag, resize and rotate, so one code path covers mouse, pen and touch. Also wheel, drag-and-drop, double-click, keyboard shortcuts, `hashchange` for routing, and `pagehide`/`visibilitychange` to save before the page goes away ([Editor.tsx](src/screens/Editor.tsx)). |
-| **Browser storage** | Boards and stickers live in IndexedDB, because photos are too big for `localStorage`. `localStorage` only remembers that the example board has been set up ([store.ts](src/store.ts)). |
+| **JavaScript** | TypeScript throughout. React renders the interface from state. The undo history is a reducer that records each gesture as one step ([useHistory.ts](scrapboard/src/editor/useHistory.ts)). Photo shrinking, surface textures and sticker die-cutting are written directly against the Canvas API. |
+| **DOM manipulation** | Beyond React: measuring objects to place the toolbar and resize handles, finding what's under a dropped photo with `elementsFromPoint`, managing keyboard focus, `ResizeObserver` to fit the board to any window, and the Web Animations API for the photo booth ([StripPrinter.tsx](scrapboard/src/editor/StripPrinter.tsx)). |
+| **Event handling** | Pointer events for drag, resize and rotate, so one code path covers mouse, pen and touch. Also wheel, drag-and-drop, double-click, keyboard shortcuts, `hashchange` for routing, and `pagehide`/`visibilitychange` to save before the page goes away ([Editor.tsx](scrapboard/src/screens/Editor.tsx)). |
+| **Browser storage** | Boards and stickers live in IndexedDB, because photos are too big for `localStorage`. `localStorage` only remembers that the example board has been set up ([store.ts](scrapboard/src/store.ts)). |
 
 ## Accessibility
 
@@ -251,8 +250,10 @@ Features considered and left out on purpose: free-form drawing, filters, AI layo
 
 ## Code map
 
+The app is in [`scrapboard/`](scrapboard).
+
 ```
-src/
+scrapboard/src/
   types.ts            board + object model (photo, strip, sticker, note, tape)
   geometry.ts         real-world sizes (40 px = 1 in), bounds, fullness
   catalog.ts          pins, tape, note tints, surfaces
