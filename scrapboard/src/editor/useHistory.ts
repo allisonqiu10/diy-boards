@@ -54,6 +54,7 @@ export function useHistory<T>(initial: T) {
     push: useCallback((next: T) => dispatch({ t: 'push', next }), []),
     live: useCallback((next: T) => dispatch({ t: 'live', next }), []),
     begin: useCallback(() => {
+      if (gesture.current !== null) dispatch({ t: 'commit', before: gesture.current }); // one was never ended
       gesture.current = ref.current.present;
     }, []),
     end: useCallback(() => {

@@ -60,11 +60,17 @@ export function readPhoto(file: File): Promise<{ src: string; aspect: number }> 
       const c = document.createElement('canvas');
       c.width = Math.round(img.width * k);
       c.height = Math.round(img.height * k);
-      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      const g = c.getContext('2d')!;
+      g.fillStyle = '#fff'; // JPEG has no transparency; without this, see-through areas turn black
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
       resolve({ src: c.toDataURL('image/jpeg', 0.85), aspect: img.width / img.height });
     };
-    img.onerror = () => reject(new Error(`Couldn't read ${file.name}`));
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error(`Couldn't read ${file.name}`));
+    };
     img.src = url;
   });
 }

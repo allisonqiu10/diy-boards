@@ -6,43 +6,47 @@ import { ElementView } from '../components/ElementView';
 import { Icon } from '../components/Icon';
 import { BOARD_H, BOARD_W, FRAME, baseSize } from '../geometry';
 import { exportBoard } from '../exportBoard';
-import { go } from '../App';
+import { describe } from '../alt';
+import { Dialog } from '../components/Modal';
+import { useScreen } from '../hooks';
+import { Missing } from './Missing';
+import { href } from '../App';
 
 /** Looking back: the finished board, no tools — just the objects. */
 export function Viewer({ id }: { id: string }) {
-  const [board, setBoard] = useState<Board | null | undefined>(undefined);
+  const [board, setBoard] = useState<Board | null | 'error' | undefined>(undefined);
   const [focus, setFocus] = useState<El | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [status, setStatus] = useState('');
   const surfaceRef = useRef<HTMLDivElement>(null);
   const { box, scale } = useFitScale(8);
 
   useEffect(() => {
-    getBoard(id).then((b) => setBoard(b ?? null));
+    getBoard(id)
+      .then((b) => setBoard(b ?? null))
+      .catch(() => setBoard('error'));
   }, [id]);
+  useScreen(board && board !== 'error' ? board.title : null);
 
-  if (board === undefined) return <div className="loading">…</div>;
-  if (board === null)
-    return (
-      <div className="missing">
-        <p>This board isn’t on the wall anymore.</p>
-        <button className="btn btn-dark" onClick={go.shelf}>Back to my boards</button>
-      </div>
-    );
+  if (board === undefined) return <p className="loading" role="status">Getting your board…</p>;
+  if (board === null) return <Missing kind="board" />;
+  if (board === 'error') return <Missing kind="error" />;
 
-  const pick = (e: React.MouseEvent) => {
+  const opens = (el: El) => el.type !== 'tape' && el.type !== 'sticker';
+  const pick = (e: React.SyntheticEvent) => {
     const node = (e.target as HTMLElement).closest('[data-id]');
     const el = node && board.elements.find((x) => x.id === node.getAttribute('data-id'));
-    if (el && el.type !== 'tape' && el.type !== 'sticker') setFocus(el);
+    if (el && opens(el)) setFocus(el);
   };
 
   return (
     <div className="viewer">
       <header className="viewer-top">
-        <button className="btn btn-ghost" onClick={go.shelf}>
+        <a className="btn btn-ghost" href={href.shelf}>
           <Icon name="back" size={16} /> My boards
-        </button>
+        </a>
         <div className="viewer-title">
-          <h1>{board.title}</h1>
+          <h1 tabIndex={-1}>{board.title}</h1>
           {board.date && <p>{board.date}</p>}
         </div>
         <div className="viewer-actions">
@@ -51,30 +55,42 @@ export function Viewer({ id }: { id: string }) {
             disabled={exporting}
             onClick={async () => {
               setExporting(true);
+              setStatus('');
               try {
                 await exportBoard(surfaceRef.current!.parentElement!, board.title);
-              } finally {
-                setExporting(false);
+                setStatus('Saved as an image. Check your downloads.');
+              } catch {
+                setStatus('This board couldn’t be saved as an image. Check your connection and try again.');
               }
+              setExporting(false);
             }}
           >
             <Icon name="download" size={16} /> {exporting ? 'Exporting…' : 'Save image'}
           </button>
-          <button className="btn btn-dark" onClick={() => go.edit(board.id)}>
+          <a className="btn btn-dark" href={href.edit(board.id)}>
             <Icon name="edit" size={16} /> Edit board
-          </button>
+          </a>
         </div>
       </header>
 
       <main className="viewer-stage" ref={box}>
         <div className="board-holder" style={{ width: (BOARD_W + FRAME * 2) * scale, height: (BOARD_H + FRAME * 2) * scale }}>
-          <div className="board-scale" style={{ transform: `scale(${scale})` }} onClick={pick} onKeyDown={(e) => e.key === 'Enter' && pick(e as unknown as React.MouseEvent)}>
-            <BoardSurface ref={surfaceRef} surface={board.surface} elements={board.elements} interactive className="is-viewing" />
+          <div
+            className="board-scale"
+            style={{ transform: `scale(${scale})` }}
+            onClick={pick}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return;
+              e.preventDefault();
+              pick(e);
+            }}
+          >
+            <BoardSurface ref={surfaceRef} surface={board.surface} elements={board.elements} stateFor={(el) => ({ interactive: opens(el) })} className="is-viewing" />
           </div>
         </div>
       </main>
-      <p className="viewer-hint">
-        {board.elements.length ? 'Click a photo or note to pick it up and turn it over.' : 'Nothing pinned yet — this board is waiting for you.'}
+      <p className="viewer-hint" role="status">
+        {status || (board.elements.length ? 'Choose a photo or note to pick it up and turn it over.' : 'Nothing pinned yet. Edit this board to add your first memory.')}
       </p>
 
       {focus && <Focus el={focus} onClose={() => setFocus(null)} />}
@@ -85,30 +101,21 @@ export function Viewer({ id }: { id: string }) {
 function Focus({ el, onClose }: { el: El; onClose: () => void }) {
   const [flipped, setFlipped] = useState(false);
   const { w, h } = baseSize(el);
-  const k = Math.min((window.innerHeight * 0.66) / h, (window.innerWidth * 0.62) / w, 3.2);
-  const hasBack = 'back' in el || el.type === 'photo' || el.type === 'strip';
+  const narrow = window.innerWidth < 720;
+  const k = Math.min((window.innerHeight * 0.66) / h, (window.innerWidth * (narrow ? 0.84 : 0.62)) / w, 3.2);
+  const hasBack = el.type === 'photo' || el.type === 'strip' || el.type === 'note';
   const big = { ...el, x: 0, y: 0, rot: el.rot * 0.25, scale: k } as El;
-
-  useEffect(() => {
-    const on = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if ((e.key === ' ' || e.key === 'Enter') && hasBack) {
-        e.preventDefault();
-        setFlipped((f) => !f);
-      }
-    };
-    window.addEventListener('keydown', on);
-    return () => window.removeEventListener('keydown', on);
-  }, [onClose, hasBack]);
+  const back = 'back' in el && el.back ? `On the back: ${el.back}` : 'Nothing is written on the back.';
 
   return (
-    <div className="focus-scrim" onClick={onClose} role="dialog" aria-modal="true" aria-label="Memory, up close">
-      <div className="focus-obj" onClick={(e) => { e.stopPropagation(); if (hasBack) setFlipped((f) => !f); }}>
+    <Dialog className="focus-scrim" onClose={onClose} label={describe(el)}>
+      <div className="focus-obj" onClick={() => hasBack && setFlipped((f) => !f)}>
         <ElementView el={big} z={1} flipped={flipped} />
       </div>
-      <div className="focus-bar" onClick={(e) => e.stopPropagation()}>
+      <p className="sr-only" role="status">{flipped ? back : ''}</p>
+      <div className="focus-bar">
         {hasBack && (
-          <button className="btn btn-light" onClick={() => setFlipped((f) => !f)}>
+          <button className="btn btn-light" data-autofocus onClick={() => setFlipped((f) => !f)}>
             <Icon name="flip" size={16} /> {flipped ? 'Turn to the front' : 'Turn it over'}
           </button>
         )}
@@ -116,6 +123,6 @@ function Focus({ el, onClose }: { el: El; onClose: () => void }) {
           Put it back
         </button>
       </div>
-    </div>
+    </Dialog>
   );
 }

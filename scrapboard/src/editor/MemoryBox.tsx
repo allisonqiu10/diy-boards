@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import type { DragEvent } from 'react';
+import type { DragEvent, KeyboardEvent } from 'react';
 import type { Attach, BoxPhoto, NotePaper, PhotoFormat, UserSticker } from '../types';
 import { HANGERS } from '../catalog';
+import { altFor } from '../alt';
 import { CAMERA, NOTE_SIZES } from '../geometry';
 import type { StickerStatus } from '../stickerize';
 import { Icon } from '../components/Icon';
@@ -18,6 +19,12 @@ export type DragPayload =
 export const DRAG_MIME = 'application/x-pinned';
 
 interface Props {
+  /** phones and tablets: the box becomes a drawer along the bottom */
+  compact: boolean;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  /** photos are being read and shrunk */
+  adding: boolean;
   box: BoxPhoto[];
   used: Set<string>;
   tab: Tab;
@@ -66,6 +73,17 @@ export function MemoryBox(p: Props) {
   const [over, setOver] = useState(false);
   const pinnedCount = p.box.filter((b) => p.used.has(b.src)).length;
 
+  const shut = p.compact && !p.open;
+  const onTabKey = (e: KeyboardEvent) => {
+    const i = tabs.findIndex((t) => t.id === p.tab);
+    const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const next = tabs[(to + tabs.length) % tabs.length].id;
+    p.setTab(next);
+    document.getElementById(`tab-${next}`)?.focus();
+  };
+
   const tabs: { id: Tab; label: string }[] = [
     { id: 'photos', label: 'Photos' },
     { id: 'frames', label: 'Frames' },
@@ -75,7 +93,7 @@ export function MemoryBox(p: Props) {
 
   return (
     <aside
-      className={`memory-box ${over ? 'is-over' : ''}`}
+      className={`memory-box ${over ? 'is-over' : ''} ${shut ? 'is-shut' : ''}`}
       aria-label="Memory box"
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {
@@ -93,24 +111,36 @@ export function MemoryBox(p: Props) {
         p.onUpload(e.dataTransfer.files);
       }}
     >
-      <div className="box-head">
-        <h2>Memory box</h2>
-        <p>Store your memories here until you pin them!</p>
-      </div>
+      {p.compact ? (
+        <h2 className="drawer-head">
+          <button aria-expanded={p.open} aria-controls="memory-box-body" onClick={() => p.setOpen(!p.open)}>
+            <span className="drawer-title">Memory box</span>
+            {shut && <span className="drawer-count">{p.box.length ? `${pinnedCount} of ${p.box.length} pinned` : 'Add photos'}</span>}
+            <Icon name={p.open ? 'down' : 'up'} size={18} />
+          </button>
+        </h2>
+      ) : (
+        <div className="box-head">
+          <h2>Memory box</h2>
+          <p>Store your memories here until you pin them!</p>
+        </div>
+      )}
 
-      <div className="tabs" role="tablist">
+      <div className="box-inner" id="memory-box-body" hidden={shut}>
+      <div className="tabs" role="tablist" aria-label="Memory box" onKeyDown={onTabKey}>
         {tabs.map((t) => (
-          <button key={t.id} role="tab" aria-selected={p.tab === t.id} className={`tab ${p.tab === t.id ? 'is-on' : ''}`} onClick={() => p.setTab(t.id)}>
+          <button key={t.id} id={`tab-${t.id}`} role="tab" aria-selected={p.tab === t.id} aria-controls="tab-panel" tabIndex={p.tab === t.id ? 0 : -1}
+            className={`tab ${p.tab === t.id ? 'is-on' : ''}`} onClick={() => p.setTab(t.id)}>
             {t.label}
           </button>
         ))}
       </div>
 
-      <div className="box-body">
+      <div className="box-body" id="tab-panel" role="tabpanel" aria-labelledby={`tab-${p.tab}`}>
         {/* ---------------- photos ---------------- */}
         {p.tab === 'photos' && (
           <>
-            <input ref={file} type="file" accept="image/*" multiple hidden
+            <input ref={file} type="file" accept="image/*" multiple hidden aria-label="Add photos"
               onChange={(e) => {
                 if (e.target.files?.length) p.onUpload(e.target.files);
                 e.target.value = '';
@@ -118,11 +148,11 @@ export function MemoryBox(p: Props) {
             />
 
             {p.box.length === 0 ? (
-              <button className="box-empty" onClick={() => file.current?.click()}>
+              <button className="box-empty" disabled={p.adding} onClick={() => file.current?.click()}>
                 <Icon name="upload" size={22} />
                 <strong>Your memory box is empty</strong>
                 <span>Add the photos you’re thinking about. They’ll wait here until you decide which ones earn a spot on the board.</span>
-                <span className="btn btn-dark btn-sm">Choose photos</span>
+                <span className="btn btn-dark btn-sm">{p.adding ? 'Adding…' : 'Choose photos'}</span>
               </button>
             ) : (
               <>
@@ -130,17 +160,17 @@ export function MemoryBox(p: Props) {
                   <span className="box-count">
                     <strong>{pinnedCount}</strong> of {p.box.length} pinned
                   </span>
-                  <button className="btn btn-ghost btn-sm" onClick={() => file.current?.click()}>
-                    <Icon name="upload" size={15} /> Add photos
+                  <button className="btn btn-ghost btn-sm" disabled={p.adding} onClick={() => file.current?.click()}>
+                    <Icon name="upload" size={15} /> {p.adding ? 'Adding…' : 'Add photos'}
                   </button>
                 </div>
 
                 {p.fillTarget && stripPick === null ? (
-                  <div className="strip-banner">
-                    <strong>Click a photo to put it in the selected frame</strong>
+                  <div className="strip-banner" role="status">
+                    <strong>Choose a photo to put it in the selected frame</strong>
                   </div>
                 ) : stripPick === null ? null : (
-                  <div className="strip-banner">
+                  <div className="strip-banner" role="status">
                     <strong>Choose 2–4 photos for the strip</strong>
                     <span>{stripPick.length} chosen</span>
                   </div>
@@ -149,6 +179,7 @@ export function MemoryBox(p: Props) {
                 <ul className="box-grid">
                   {p.box.map((b) => {
                     const on = p.used.has(b.src);
+                    const what = altFor(b.src, b.alt) || b.name;
                     const pickIdx = stripPick?.indexOf(b.id) ?? -1;
                     return (
                       <li key={b.id} className={`box-photo ${on ? 'is-pinned' : ''} ${pickIdx >= 0 ? 'is-picked' : ''}`}>
@@ -159,15 +190,16 @@ export function MemoryBox(p: Props) {
                             if (stripPick === null) return p.onPhoto(b);
                             setStripPick(pickIdx >= 0 ? stripPick.filter((x) => x !== b.id) : stripPick.length < 4 ? [...stripPick, b.id] : stripPick);
                           }}
-                          aria-label={stripPick ? 'Choose for strip' : `Pin this photo to the board${on ? ' (already pinned)' : ''}`}
+                          aria-label={stripPick ? `Choose for the strip: ${what}` : p.fillTarget ? `Put in the selected frame: ${what}` : `Pin to the board: ${what}${on ? '. On board' : ''}`}
+                          aria-pressed={stripPick ? pickIdx >= 0 : undefined}
                           title={stripPick ? 'Choose for the strip' : 'Click, or drag onto the board or into a frame'}
                         >
-                          <img src={b.src} alt="" draggable={false} />
+                          <img src={b.src} alt="" loading="lazy" decoding="async" draggable={false} />
                           {on && stripPick === null && <span className="pinned-tag">On board</span>}
                           {pickIdx >= 0 && <span className="pick-num">{pickIdx + 1}</span>}
                         </button>
                         {stripPick === null && (
-                          <button className="box-remove" onClick={() => p.onRemove(b.id)} aria-label="Remove from memory box" title="Remove from box">
+                          <button className="box-remove" onClick={() => p.onRemove(b.id)} aria-label={`Remove from memory box: ${what}`} title="Remove from box">
                             <Icon name="x" size={12} />
                           </button>
                         )}
@@ -201,12 +233,12 @@ export function MemoryBox(p: Props) {
         {p.tab === 'frames' && (
           <section className="box-section">
             <div className="label-row">
-              Empty frames <span>Place one, then drop photos in</span>
+              Empty frames <span>Place one, then choose photos to fill it</span>
             </div>
             <ul className="frame-grid">
               {FRAMES.map((f) => (
                 <li key={f.id}>
-                  <button draggable onDragStart={drag({ kind: 'frame', frame: f.id })} onClick={() => p.onFrame(f.id)} aria-label={`Add an empty ${f.label} frame`}>
+                  <button draggable onDragStart={drag({ kind: 'frame', frame: f.id })} onClick={() => p.onFrame(f.id)}>
                     <span className={`frame-swatch frame-${f.id}`} aria-hidden>
                       {f.id === 'camera' && <img src={CAMERA.src} alt="" />}
                       {f.id === 'strip' && (<><i /><i /><i /></>)}
@@ -227,7 +259,7 @@ export function MemoryBox(p: Props) {
               <div className="label-row">
                 Your stickers <span>Cut out from your own photos</span>
               </div>
-              <input ref={stickerFile} type="file" accept="image/*" multiple hidden
+              <input ref={stickerFile} type="file" accept="image/*" multiple hidden aria-label="Make a sticker from a photo"
                 onChange={(e) => {
                   if (e.target.files?.length) p.onMakeSticker(e.target.files);
                   e.target.value = '';
@@ -245,17 +277,17 @@ export function MemoryBox(p: Props) {
                 <button className="sticker-make" onClick={() => stickerFile.current?.click()}>
                   <Icon name="sticker" size={22} />
                   <strong>Make a sticker</strong>
-                  <span>Upload a photo of anything — a ticket, a keychain, your friends — and it’ll cut out each thing in it.</span>
+                  <span>Upload a photo of a ticket, a keychain or your friends, and each thing in it becomes its own sticker.</span>
                 </button>
               )}
               {p.stickers.length > 0 && (
                 <ul className="sticker-grid">
-                  {p.stickers.map((s) => (
+                  {p.stickers.map((s, i) => (
                     <li key={s.id} className="user-sticker">
-                      <button draggable onDragStart={drag({ kind: 'sticker', id: s.id })} onClick={() => p.onSticker(s)} aria-label="Add this sticker to the board" title="Click or drag onto the board">
+                      <button draggable onDragStart={drag({ kind: 'sticker', id: s.id })} onClick={() => p.onSticker(s)} aria-label={`Add sticker ${i + 1} to the board`} title="Click or drag onto the board">
                         <img src={s.src} alt="" draggable={false} />
                       </button>
-                      <button className="box-remove" onClick={() => p.onRemoveSticker(s.id)} aria-label="Delete this sticker" title="Delete sticker">
+                      <button className="box-remove" onClick={() => p.onRemoveSticker(s.id)} aria-label={`Delete sticker ${i + 1}`} title="Delete sticker">
                         <Icon name="x" size={12} />
                       </button>
                     </li>
@@ -266,7 +298,7 @@ export function MemoryBox(p: Props) {
 
             <section className="box-section">
               <div className="label-row">
-                Pins & clips <span>{p.hangTarget ? 'Click to hang the selected item' : 'Select a photo, or drag one onto it'}</span>
+                Pins & clips <span>{p.hangTarget ? 'Choose one to hang the selected item' : 'Select a photo on the board first, then choose one'}</span>
               </div>
               <ul className="hanger-grid">
                 {HANGERS.map((h) => (
@@ -276,7 +308,8 @@ export function MemoryBox(p: Props) {
                       onDragStart={drag({ kind: 'hanger', attach: h.id })}
                       onClick={() => p.onHanger(h.id)}
                       className={p.hangTarget === h.id ? 'is-on' : ''}
-                      aria-label={`Hang with ${h.label}`}
+                      aria-label={`Hang with: ${h.label}`}
+                      aria-pressed={p.hangTarget === h.id}
                       title={h.label}
                     >
                       {h.img ? <img src={h.img} alt="" draggable={false} /> : <span className={`att-glyph att-${h.id}`} aria-hidden />}
@@ -293,13 +326,13 @@ export function MemoryBox(p: Props) {
         {p.tab === 'notes' && (
           <section className="box-section">
             <div className="label-row">
-              Paper <span>Double-click a note on the board to write</span>
+              Paper <span>Pick one and start writing</span>
             </div>
             <ul className="paper-grid">
               {(Object.keys(NOTE_SIZES) as NotePaper[]).map((k) => (
                 <li key={k}>
-                  <button draggable onDragStart={drag({ kind: 'note', paper: k })} onClick={() => p.onNote(k)} aria-label={`Add ${NOTE_SIZES[k].label}`}>
-                    <span className={`paper-swatch note note-${k}`} />
+                  <button draggable onDragStart={drag({ kind: 'note', paper: k })} onClick={() => p.onNote(k)}>
+                    <span className={`paper-swatch note note-${k}`} aria-hidden />
                     <span className="paper-name">{NOTE_SIZES[k].label}</span>
                   </button>
                 </li>
@@ -307,6 +340,7 @@ export function MemoryBox(p: Props) {
             </ul>
           </section>
         )}
+      </div>
       </div>
       {over && <div className="box-drop">{p.tab === 'stickers' ? 'Drop a photo to make stickers' : 'Drop photos into the box'}</div>}
     </aside>

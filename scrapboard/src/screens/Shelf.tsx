@@ -7,13 +7,15 @@ import { Modal } from '../components/Modal';
 import { SURFACES } from '../catalog';
 import { SURFACE_BASE, texture } from '../textures';
 import { uid } from '../geometry';
-import { go } from '../App';
+import { useScreen } from '../hooks';
+import { Missing } from './Missing';
+import { go, href } from '../App';
 
 export function BoardPreview({ board }: { board: Board }) {
   const { box, scale } = useFitScale();
   return (
-    <div className="preview" ref={box}>
-      <BoardSurface surface={board.surface} elements={board.elements} style={{ transform: `scale(${scale})` }} className="preview-board" />
+    <div className="preview" ref={box} aria-hidden>
+      <BoardSurface surface={board.surface} elements={board.elements} stateFor={() => ({ lazy: true })} style={{ transform: `scale(${scale})` }} className="preview-board" />
     </div>
   );
 }
@@ -23,34 +25,40 @@ export function Shelf() {
   const [creating, setCreating] = useState<Surface | null>(null);
   const [removing, setRemoving] = useState<Board | null>(null);
 
-  const load = () => listBoards().then(setBoards);
+  const [failed, setFailed] = useState(false);
+  useScreen('');
+
+  const load = () => listBoards().then(setBoards).catch(() => setFailed(true));
   useEffect(() => {
     load();
   }, []);
 
+  if (failed) return <Missing kind="error" />;
+
   return (
-    <div className="home">
+    <main className="home">
       <HeroWheel onPick={(sf) => setCreating(sf)} />
 
-      <div className="shelf">
-      <h2 className="past-title">past boards</h2>
-      <section className="wall" aria-label="Your boards">
+      <section className="shelf" aria-labelledby="past-title">
+        <h2 className="past-title" id="past-title">past boards</h2>
+        {!boards && <p className="shelf-empty" role="status">Getting your boards…</p>}
+        <div className="wall">
         {boards?.map((b, i) => (
-          <article className="hung" key={b.id} style={{ ['--tilt' as string]: `${[-0.7, 0.5, -0.3, 0.8][i % 4]}deg` }}>
-            <button className="hung-board" onClick={() => go.view(b.id)} aria-label={`Look back at ${b.title}`}>
+          <article className="hung" key={b.id} aria-labelledby={`t-${b.id}`} style={{ ['--tilt' as string]: `${[-0.7, 0.5, -0.3, 0.8][i % 4]}deg` }}>
+            <a className="hung-board" href={href.view(b.id)} aria-label={`Look back at ${b.title}`}>
               <span className="hung-nail" aria-hidden />
               <BoardPreview board={b} />
-            </button>
+            </a>
             <div className="hung-meta">
               <div>
-                <h2>{b.title}</h2>
+                <h3 id={`t-${b.id}`}>{b.title}</h3>
                 {b.date && <p className="hung-date">{b.date}</p>}
                 <p>{count(b)}</p>
               </div>
               <div className="hung-actions">
-                <button className="btn btn-ghost btn-sm" onClick={() => go.edit(b.id)}>
+                <a className="btn btn-ghost btn-sm" href={href.edit(b.id)} aria-label={`Edit ${b.title}`}>
                   <Icon name="edit" size={15} /> Edit
-                </button>
+                </a>
                 <button className="btn btn-icon btn-sm" onClick={() => setRemoving(b)} aria-label={`Take down ${b.title}`} title="Take down board">
                   <Icon name="trash" size={15} />
                 </button>
@@ -70,15 +78,15 @@ export function Shelf() {
             </button>
           </article>
         )}
-      </section>
+        </div>
 
       {boards && boards.length === 0 && (
         <p className="shelf-empty">
           No boards on the wall yet.{' '}
-          <button className="link" onClick={() => restoreSamples().then(load)}>Bring back the sample boards</button>
+          <button className="link" onClick={() => restoreSamples().then(load).catch(() => setFailed(true))}>Bring back the sample boards</button>
         </p>
       )}
-
+      </section>
 
       {creating && <NewBoard initial={creating} onClose={() => setCreating(null)} />}
       {removing && (
@@ -87,13 +95,13 @@ export function Shelf() {
             “{removing.title}” and the photos in its memory box will be removed from this browser. This can’t be undone.
           </p>
           <div className="modal-actions">
-            <button className="btn btn-ghost" onClick={() => setRemoving(null)}>Keep it</button>
+            <button className="btn btn-ghost" data-autofocus onClick={() => setRemoving(null)}>Keep it</button>
             <button
               className="btn btn-danger"
               onClick={async () => {
-                await deleteBoard(removing.id);
+                await deleteBoard(removing.id).catch(() => setFailed(true));
+                await load(); // the card goes first, so focus doesn't return to its button
                 setRemoving(null);
-                load();
               }}
             >
               Take it down
@@ -101,27 +109,32 @@ export function Shelf() {
           </div>
         </Modal>
       )}
-      </div>
-    </div>
+    </main>
   );
 }
 
 function count(b: Board) {
   const photos = b.elements.filter((e) => e.type === 'photo' || e.type === 'strip').length;
   if (!b.elements.length) return 'Nothing pinned yet';
-  return `${photos} photo${photos === 1 ? '' : 's'} · ${b.elements.length - photos} keepsakes`;
+  const others = b.elements.length - photos;
+  return `${photos} photo${photos === 1 ? '' : 's'} · ${others} keepsake${others === 1 ? '' : 's'}`;
 }
 
 function NewBoard({ initial, onClose }: { initial: Surface; onClose: () => void }) {
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
   const [surface, setSurface] = useState<Surface>(initial);
+  const [error, setError] = useState(false);
 
   const create = async () => {
     const now = Date.now();
     const b: Board = { id: uid(), title: title.trim() || 'Untitled board', date: date.trim(), surface, elements: [], box: [], createdAt: now, updatedAt: now };
-    await saveBoard(b);
-    go.edit(b.id);
+    try {
+      await saveBoard(b);
+      go.edit(b.id);
+    } catch {
+      setError(true);
+    }
   };
 
   return (
@@ -135,7 +148,7 @@ function NewBoard({ initial, onClose }: { initial: Surface; onClose: () => void 
       >
         <label className="field">
           <span>What is this board about?</span>
-          <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Summer Memories" maxLength={60} />
+          <input data-autofocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Summer Memories" maxLength={60} />
         </label>
         <label className="field">
           <span>
@@ -144,7 +157,7 @@ function NewBoard({ initial, onClose }: { initial: Surface; onClose: () => void 
           <input value={date} onChange={(e) => setDate(e.target.value)} placeholder="Summer 2025" maxLength={40} />
         </label>
         <fieldset className="field">
-          <span>Surface</span>
+          <legend>Surface</legend>
           <div className="surface-pick">
             {SURFACES.map((s) => (
               <label key={s.id} className={`surface-opt ${surface === s.id ? 'is-on' : ''}`}>
@@ -156,6 +169,7 @@ function NewBoard({ initial, onClose }: { initial: Surface; onClose: () => void 
             ))}
           </div>
         </fieldset>
+        {error && <p className="form-error" role="alert">This browser couldn’t save a new board. Its storage may be full or blocked.</p>}
         <div className="modal-actions">
           <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
           <button type="submit" className="btn btn-primary">Hang it up</button>
@@ -188,7 +202,13 @@ function HeroWheel({ onPick }: { onPick: (s: Surface) => void }) {
   const wheelEl = useRef<HTMLDivElement>(null);
   const at = ((Math.round(pos) % N) + N) % N;
   const spin = (by: number) => setPos((p) => Math.round(p) + by);
-  
+
+  // The button you were on swings away, so focus follows the wheel to the new front board.
+  useEffect(() => {
+    const w = wheelEl.current;
+    if (w?.contains(document.activeElement)) w.querySelector<HTMLElement>('.is-front')?.focus({ preventScroll: true });
+  }, [at]);
+
   useEffect(() => {
     const el = wheelEl.current;
     if (!el) return;
@@ -218,21 +238,20 @@ function HeroWheel({ onPick }: { onPick: (s: Surface) => void }) {
   const unit = () => (wheelEl.current?.offsetHeight ?? 600) * 0.55;
 
   return (
-    <section className="hero">
+    <section className="hero" aria-labelledby="site-title">
       <div className="hero-text">
-        <h1 className="hero-title">diy board</h1>
+        <h1 className="hero-title" id="site-title" tabIndex={-1}>diy board</h1>
         <p className="hero-sub">create your own memory board</p>
       </div>
 
       <div
         ref={wheelEl}
         className={`wheel ${dragging ? 'is-dragging' : ''}`}
-        tabIndex={0}
-        aria-label="Board surfaces. Use the arrow keys to spin."
+        role="group"
+        aria-label="Start a new board. Arrow keys change the surface."
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); spin(1); }
           if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); spin(-1); }
-          if (e.key === 'Enter') onPick(SLIDES[at].id);
         }}
         onPointerDown={(e) => {
           drag.current = { x: e.clientX, y: e.clientY, pos, moved: false };
@@ -255,7 +274,8 @@ function HeroWheel({ onPick }: { onPick: (s: Surface) => void }) {
           drag.current = null;
           if (d?.moved) {
             setDragging(false);
-            setPos((p) => Math.round(p));
+            // a short flick is enough to bring the next board round
+            setPos((p) => (Math.abs(p - d.pos) > 0.12 && Math.abs(p - d.pos) < 0.5 ? Math.round(d.pos) + Math.sign(p - d.pos) : Math.round(p)));
           }
         }}
         onPointerCancel={() => {
@@ -266,18 +286,19 @@ function HeroWheel({ onPick }: { onPick: (s: Surface) => void }) {
       >
         {SLIDES.map((sf, i) => {
           const d = wrap(i - pos);
+          const front = i === at;
           const fade = Math.max(0, 1 - Math.abs(d) * 1.15); // only the front board shows at rest
           return (
             <button
               key={sf.id}
-              className={`wheel-board ${Math.round(d) === 0 ? 'is-front' : ''}`}
+              className={`wheel-board ${front ? 'is-front' : ''}`}
               style={{ transform: `rotate(${-d * STEP}deg)`, opacity: fade, zIndex: 10 - Math.round(Math.abs(d)) }}
-              tabIndex={-1}
-              aria-hidden={Math.round(d) !== 0}
-              aria-label={`Start a new ${sf.label.toLowerCase()} board`}
+              tabIndex={front ? 0 : -1}
+              aria-hidden={!front}
+              aria-label={`Start a ${sf.label.toLowerCase()} board`}
               onClick={() => {
                 if (drag.current?.moved || dragging) return;
-                if (Math.round(d) === 0) onPick(sf.id);
+                if (front) onPick(sf.id);
               }}
             >
               <span className={`hero-cork surface-${sf.id}`} style={{ backgroundColor: SURFACE_BASE[sf.id], backgroundImage: `url(${texture(sf.id)})` }}>

@@ -2,20 +2,28 @@ import { useEffect, useState } from 'react';
 import { Shelf } from './screens/Shelf';
 import { Editor } from './screens/Editor';
 import { Viewer } from './screens/Viewer';
+import { Missing } from './screens/Missing';
 import { PinDefs } from './components/ElementView';
 
-type Route = { screen: 'shelf' } | { screen: 'edit'; id: string } | { screen: 'view'; id: string };
+type Route = { screen: 'shelf' } | { screen: 'edit'; id: string } | { screen: 'view'; id: string } | { screen: 'unknown' };
 
 function parse(): Route {
-  const m = location.hash.match(/^#\/board\/([^/]+)(\/edit)?$/);
-  if (!m) return { screen: 'shelf' };
+  if (['', '#', '#/'].includes(location.hash)) return { screen: 'shelf' };
+  const m = location.hash.match(/^#\/board\/([^/]+)(\/edit)?\/?$/);
+  if (!m) return { screen: 'unknown' };
   return m[2] ? { screen: 'edit', id: m[1] } : { screen: 'view', id: m[1] };
 }
 
+export const href = {
+  shelf: '#/',
+  edit: (id: string) => `#/board/${id}/edit`,
+  view: (id: string) => `#/board/${id}`,
+};
+
 export const go = {
-  shelf: () => (location.hash = '#/'),
-  edit: (id: string) => (location.hash = `#/board/${id}/edit`),
-  view: (id: string) => (location.hash = `#/board/${id}`),
+  shelf: () => (location.hash = href.shelf),
+  edit: (id: string) => (location.hash = href.edit(id)),
+  view: (id: string) => (location.hash = href.view(id)),
 };
 
 export function App() {
@@ -35,6 +43,7 @@ export function App() {
       {route.screen === 'shelf' && <Shelf />}
       {route.screen === 'edit' && <Editor key={route.id} id={route.id} />}
       {route.screen === 'view' && <Viewer key={route.id} id={route.id} />}
+      {route.screen === 'unknown' && <Missing kind="page" />}
     </>
   );
 }

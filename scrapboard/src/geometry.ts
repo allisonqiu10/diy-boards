@@ -91,6 +91,7 @@ export function fullnessWords(f: number, count: number): string {
   return 'Almost no room left';
 }
 
+export const normRot = (r: number) => ((((r + 180) % 360) + 360) % 360) - 180;
 export const uid = () => Math.random().toString(36).slice(2, 10);
 export const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export const jitter = (n: number) => (Math.random() * 2 - 1) * n;

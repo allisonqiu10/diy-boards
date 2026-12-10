@@ -19,12 +19,18 @@ const PATHS: Record<string, string> = {
   note: 'M5 4h14v11l-5 5H5zM14 20v-5h5',
   strip: 'M8 3h8v18H8zM8 8h8M8 13h8M8 18h8',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  smaller: 'M5 12h14',
+  left: 'M5 12a7 7 0 112.05 4.95M5 8v4h4',
+  right: 'M19 12a7 7 0 10-2.05 4.95M19 8v4h-4',
+  text: 'M5 7V5h14v2M12 5v14M9 19h6',
+  up: 'M5 15l7-7 7 7',
+  down: 'M5 9l7 7 7-7',
   edit: 'M4 20l4-1 11-11-3-3L5 16l-1 4z',
 };
 
-export function Icon({ name, size = 18 }: { name: keyof typeof PATHS | string; size?: number }) {
+export function Icon({ name, size = 18 }: { name: string; size?: number }) {
   return (
-    <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={name === 'more' ? 2.8 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={PATHS[name]} />
     </svg>
   );

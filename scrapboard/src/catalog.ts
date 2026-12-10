@@ -40,9 +40,9 @@ export const TAPES: { pattern: TapePattern; label: string }[] = [
 ];
 
 export const PIN_COLORS = ['#4470B0', '#E06A55', '#E8B44C', '#7FA3CF', '#F4F7FB'];
-/** Sticky notes in the board's palette. */
 // Soft paper tints: sage, blush, butter, lavender
 export const STICKY_TINTS = ['#DCE5E1', '#EDDCE0', '#EFE5CF', '#DFE0EE'];
+export const TINT_NAMES: Record<string, string> = { '#DCE5E1': 'Sage', '#EDDCE0': 'Blush', '#EFE5CF': 'Butter', '#DFE0EE': 'Lavender' };
 
 /** Older yellow/peach notes are shown in the nearest new colour. */
 export const LEGACY_TINTS: Record<string, string> = {

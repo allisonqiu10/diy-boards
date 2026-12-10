@@ -10,7 +10,7 @@ interface Props {
   surface: Surface;
   elements: El[];
   /** per-element view state, used by the editor and viewer */
-  stateFor?: (el: El) => { flipped?: boolean; editing?: Editing; lifted?: boolean; fresh?: boolean; selected?: boolean };
+  stateFor?: (el: El) => { flipped?: boolean; editing?: Editing; lifted?: boolean; fresh?: boolean; selected?: boolean; interactive?: boolean; lazy?: boolean };
   interactive?: boolean;
   onText?: (id: string, field: 'text' | 'caption' | 'back', value: string) => void;
   onDoneEditing?: () => void;

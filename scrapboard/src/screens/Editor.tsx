@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { DragEvent, PointerEvent as RPointerEvent } from 'react';
 import type { Attach, Board, BoxPhoto, El, NotePaper, PhotoFormat, Surface, UserSticker } from '../types';
-import { BOARD_H, BOARD_W, FRAME, MAX_SCALE, MIN_SCALE, baseSize, bounds, clamp, fullness, fullnessWords, inchLabel, jitter, uid } from '../geometry';
+import { BOARD_H, BOARD_W, FRAME, MAX_SCALE, MIN_SCALE, baseSize, bounds, clamp, fullness, fullnessWords, inchLabel, jitter, normRot, uid } from '../geometry';
 import { DEFAULT_ATTACH, PIN_COLORS, STICKY_TINTS, SURFACES, hanger } from '../catalog';
 import { deleteSticker, getBoard, listStickers, readPhoto, saveBoard, saveSticker } from '../store';
 import { cutStickers } from '../stickerize';
@@ -15,8 +15,14 @@ import { useHistory } from '../editor/useHistory';
 import { DRAG_MIME, MemoryBox } from '../editor/MemoryBox';
 import type { DragPayload, FrameKind, Tab } from '../editor/MemoryBox';
 import { SelectionToolbar } from '../editor/SelectionToolbar';
+import { TextSheet } from '../editor/TextSheet';
+import { DescribeDialog } from '../editor/DescribeDialog';
 import { StripPrinter } from '../editor/StripPrinter';
 import type { PrintTarget } from '../editor/StripPrinter';
+import { Menu } from '../components/Menu';
+import { altFor } from '../alt';
+import { COMPACT, useMedia, useScreen } from '../hooks';
+import { Missing } from './Missing';
 import { go } from '../App';
 
 interface Doc {
@@ -32,6 +38,7 @@ interface Meta {
 type Gesture = {
   mode: 'drag' | 'resize' | 'rotate';
   id: string;
+  pointer: number;
   sx: number;
   sy: number;
   el0: El;
@@ -45,6 +52,7 @@ interface Toast {
   action?: { label: string; fn: () => void };
 }
 
+const NOT_PHOTOS = 'Those files aren’t photos this browser can read. Try a JPEG or PNG.';
 const NOTE_TEXT: Record<NotePaper, string> = { index: '', sticky: '', torn: '', ticket: '' };
 const pinColor = () => PIN_COLORS[Math.floor(Math.random() * PIN_COLORS.length)];
 const deg = (r: number) => (r * 180) / Math.PI;
@@ -52,7 +60,14 @@ const isTyping = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagNa
 
 export function Editor({ id }: { id: string }) {
   const [meta, setMeta] = useState<Meta | null>(null);
-  const [missing, setMissing] = useState(false);
+  const [missing, setMissing] = useState<'board' | 'error' | null>(null);
+  const compact = useMedia(COMPACT);
+  /** small screens: is the memory box drawer open? */
+  const [drawer, setDrawer] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [describing, setDescribing] = useState<string | null>(null);
+  /** read out by screen readers, not shown */
+  const [said, setSaid] = useState('');
   const hist = useHistory<Doc>({ elements: [], surface: 'cork' });
   const doc = hist.present;
 
@@ -75,34 +90,39 @@ export function Editor({ id }: { id: string }) {
   const surfaceRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const gesture = useRef<Gesture | null>(null);
+  const holderRef = useRef<HTMLDivElement>(null);
+  const nudging = useRef(false);
   const textBefore = useRef<Doc | null>(null);
   const skipSave = useRef(true);
   const dirty = useRef(false);
   const flipTimer = useRef<number>();
   const metaRef = useRef(meta);
   metaRef.current = meta;
-  const { box: fitBox, scale } = useFitScale(28);
+  const { box: fitBox, scale } = useFitScale(compact ? 10 : 28);
 
   /* ---------- load & save ---------- */
 
   useEffect(() => {
-    listStickers().then(setStickers);
+    listStickers().then(setStickers).catch(() => {}); // the board still works without them
   }, []);
 
   useEffect(() => {
     getBoard(id).then((b) => {
-      if (!b) return setMissing(true);
+      if (!b) return setMissing('board');
       skipSave.current = true;
       setMeta({ title: b.title, date: b.date, box: b.box, createdAt: b.createdAt });
       hist.reset({ elements: b.elements, surface: b.surface });
-    });
+      setDrawer(b.elements.length === 0); // a new board starts with the box open
+    }).catch(() => setMissing('error'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+  useScreen(meta ? `Editing ${meta.title || 'Untitled board'}` : null);
 
   const getDoc = hist.get;
+  /** Saves straight away. Resolves to whether it worked. */
   const saveNow = useCallback(async () => {
     const m = metaRef.current;
-    if (!m) return;
+    if (!m) return true;
     const d = getDoc();
     dirty.current = false;
     setSave((s) => ({ ...s, state: 'saving' }));
@@ -110,9 +130,11 @@ export function Editor({ id }: { id: string }) {
       const b: Board = { id, title: m.title, date: m.date, box: m.box, createdAt: m.createdAt, elements: d.elements, surface: d.surface, updatedAt: Date.now() };
       await saveBoard(b);
       setSave({ state: 'saved', at: Date.now() });
+      return true;
     } catch {
       dirty.current = true;
       setSave((s) => ({ ...s, state: 'error' }));
+      return false;
     }
   }, [getDoc, id]);
 
@@ -145,11 +167,21 @@ export function Editor({ id }: { id: string }) {
   }, [saveNow]);
 
   const notify = useCallback((t: Toast) => setToast(t), []);
+  const [holdToast, setHoldToast] = useState(false);
   useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), toast.action ? 5000 : 2600);
+    if (!toast || holdToast) return;
+    const t = setTimeout(() => setToast(null), toast.action ? 8000 : 4000);
     return () => clearTimeout(t);
-  }, [toast]);
+  }, [toast, holdToast]);
+  const saveAndTell = useCallback(
+    () => saveNow().then((ok) => notify({ msg: ok ? 'Board saved' : 'Still couldn’t save. Try removing a few photos from the memory box.' })),
+    [saveNow, notify],
+  );
+
+  const saveFailed = save.state === 'error';
+  useEffect(() => {
+    if (saveFailed) notify({ msg: 'Couldn’t save. This browser’s storage may be full, so try removing a few photos.' });
+  }, [saveFailed, notify]);
 
   /* ---------- element helpers ---------- */
 
@@ -170,6 +202,7 @@ export function Editor({ id }: { id: string }) {
       const d = hist.get();
       hist.push({ ...d, elements: [...d.elements, el] });
       setSelected(el.id);
+      setSaid('Added to the board');
       if (quiet) return; // it already arrived with its own animation
       setFresh(el.id);
       setTimeout(() => setFresh((f) => (f === el.id ? null : f)), 700);
@@ -204,7 +237,7 @@ export function Editor({ id }: { id: string }) {
   };
 
   const addPhoto = (p: BoxPhoto, at?: { x: number; y: number }, fmt: PhotoFormat = 'print') =>
-    place({ id: uid(), type: 'photo', format: fmt, src: p.src, aspect: p.aspect, attach: DEFAULT_ATTACH[fmt], pinColor: pinColor(), ...spot(at) });
+    place({ id: uid(), type: 'photo', format: fmt, src: p.src, aspect: p.aspect, alt: p.alt, attach: DEFAULT_ATTACH[fmt], pinColor: pinColor(), ...spot(at) });
   /** Strips built in the memory box come out of a photo booth before landing on the board. */
   const printStrip = (ps: BoxPhoto[]) => {
     const srcs = ps.map((p) => p.src);
@@ -214,6 +247,7 @@ export function Editor({ id }: { id: string }) {
     if (!sr || !st || printing) return place(el);
     const k = sr.width / BOARD_W;
     setSelected(null);
+    setDrawer(false);
     setPrinting({
       el,
       srcs,
@@ -250,7 +284,7 @@ export function Editor({ id }: { id: string }) {
   const fillSlot = (eid: string, slot: number, p: BoxPhoto) => {
     const el = hist.get().elements.find((x) => x.id === eid);
     if (!el) return;
-    if (el.type === 'photo') patchEl(eid, { src: p.src, aspect: p.aspect } as Partial<El>);
+    if (el.type === 'photo') patchEl(eid, { src: p.src, aspect: p.aspect, alt: p.alt } as Partial<El>);
     else if (el.type === 'strip') patchEl(eid, { srcs: el.srcs.map((s, i) => (i === slot ? p.src : s)) } as Partial<El>);
     setSelected(eid);
   };
@@ -261,7 +295,8 @@ export function Editor({ id }: { id: string }) {
 
   const makeStickers = async (files: FileList | File[]) => {
     const list = Array.from(files).filter((f) => f.type.startsWith('image/'));
-    if (!list.length || stickerJob) return;
+    if (stickerJob) return;
+    if (!list.length) return notify({ msg: NOT_PHOTOS });
     let made = 0;
     let fallback = false;
     for (const f of list) {
@@ -279,8 +314,8 @@ export function Editor({ id }: { id: string }) {
       }
     }
     setStickerJob(null);
-    if (made) notify({ msg: `Made ${made} sticker${made === 1 ? '' : 's'}${fallback ? ' (simple cut-out — works best on a plain background)' : ''}` });
-    else notify({ msg: 'Couldn’t find anything to cut out — try a photo with a clear subject' });
+    if (made) notify({ msg: `Made ${made} sticker${made === 1 ? '' : 's'}${fallback ? ' with a simple cut-out, which works best on a plain background' : ''}` });
+    else notify({ msg: 'Couldn’t find anything to cut out. Try a photo with a clear subject.' });
   };
   const removeSticker = (sid: string) => {
     const st = stickers.find((x) => x.id === sid);
@@ -299,6 +334,9 @@ export function Editor({ id }: { id: string }) {
       hist.push({ ...d, elements: d.elements.filter((e) => e.id !== eid) });
       setSelected(null);
       setEditing(null);
+      setSaid('Removed from the board');
+      // its button is gone, so keep keyboard focus on the board
+      holderRef.current?.focus({ preventScroll: true });
     },
     [hist],
   );
@@ -310,6 +348,7 @@ export function Editor({ id }: { id: string }) {
       if (!el) return;
       const rest = d.elements.filter((e) => e.id !== eid);
       hist.push({ ...d, elements: where === 'front' ? [...rest, el] : [el, ...rest] });
+      setSaid(where === 'front' ? 'Brought to the front' : 'Sent to the back');
     },
     [hist],
   );
@@ -322,11 +361,41 @@ export function Editor({ id }: { id: string }) {
     [hist, place],
   );
 
+  /** The button and keyboard versions of dragging a corner or the rotate handle. */
+  const resizeBy = useCallback(
+    (eid: string, dir: 1 | -1) => {
+      const el = hist.get().elements.find((e) => e.id === eid);
+      if (!el) return;
+      const scale = clamp(Math.round((el.scale + dir * 0.1) * 10) / 10, MIN_SCALE, MAX_SCALE);
+      patchEl(eid, { scale });
+      setSaid(`${inchLabel({ ...el, scale })}${scale === 1 ? ', actual size' : ''}`);
+    },
+    [hist, patchEl],
+  );
+  const rotateBy = useCallback(
+    (eid: string, dir: 1 | -1) => {
+      const el = hist.get().elements.find((e) => e.id === eid);
+      if (!el) return;
+      const rot = normRot(Math.round(el.rot / 5) * 5 + dir * 5);
+      patchEl(eid, { rot });
+      setSaid(`Rotated to ${rot} degrees`);
+    },
+    [hist, patchEl],
+  );
+
   /* ---------- text editing ---------- */
+
+  const focusObject = (eid: string | null) => holderRef.current?.querySelector<HTMLElement>(`.el[data-id="${eid}"]`)?.focus({ preventScroll: true });
+  const focusToolbar = () => {
+    const b = stageRef.current?.querySelector<HTMLElement>('.seltool button[tabindex="0"]');
+    b?.focus();
+    return !!b;
+  };
 
   const startEditing = (eid: string, field: Exclude<Editing, null>) => {
     if (!textBefore.current) textBefore.current = hist.get();
     setSelected(eid);
+    setDrawer(false);
     setEditing({ id: eid, field });
   };
   const finishEditing = useCallback(() => {
@@ -334,6 +403,13 @@ export function Editor({ id }: { id: string }) {
     textBefore.current = null;
     setEditing(null);
   }, [hist]);
+
+  /** Done via the keyboard or the Done button: put focus back on the object. */
+  const doneWriting = () => {
+    const eid = editing?.id ?? null;
+    finishEditing();
+    setTimeout(() => focusObject(eid));
+  };
 
   const toggleFlip = (eid: string) => {
     clearTimeout(flipTimer.current);
@@ -362,7 +438,7 @@ export function Editor({ id }: { id: string }) {
   const onMove = useCallback(
     (e: PointerEvent) => {
       const g = gesture.current;
-      if (!g) return;
+      if (!g || e.pointerId !== g.pointer) return;
       const p = toBoard(e.clientX, e.clientY);
       const el = g.el0;
       if (g.mode === 'drag') {
@@ -383,7 +459,7 @@ export function Editor({ id }: { id: string }) {
       } else {
         const a = deg(Math.atan2(p.y - el.y, p.x - el.x));
         let r = el.rot + (a - g.a0);
-        r = ((((r + 180) % 360) + 360) % 360) - 180;
+        r = normRot(r);
         if (e.shiftKey) r = Math.round(r / 15) * 15;
         else for (const snap of [-180, -90, 0, 90, 180]) if (Math.abs(r - snap) < 3) r = snap;
         patchEl(g.id, { rot: Math.round(r * 10) / 10 }, 'live');
@@ -392,7 +468,8 @@ export function Editor({ id }: { id: string }) {
     [patchEl],
   );
 
-  const onUp = useCallback(() => {
+  const onUp = useCallback((e: PointerEvent) => {
+    if (gesture.current && e.pointerId !== gesture.current.pointer) return; // a second finger
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
     window.removeEventListener('pointercancel', onUp);
@@ -403,8 +480,8 @@ export function Editor({ id }: { id: string }) {
   }, [hist, onMove]);
 
   const onPointerDown = (e: RPointerEvent) => {
-    if (e.button !== 0) return;
-    setSurfaceMenu(false);
+    if (e.button !== 0 || gesture.current) return;
+    setDrawer(false);
     const t = e.target as HTMLElement;
     const handle = t.closest('[data-handle]')?.getAttribute('data-handle') as 'resize' | 'rotate' | undefined;
     const node = t.closest('[data-id]');
@@ -419,16 +496,18 @@ export function Editor({ id }: { id: string }) {
     }
     if (editing && (!target || target.id !== editing.id || mode !== 'drag')) finishEditing();
     if (!target) {
+      (document.activeElement as HTMLElement | null)?.blur?.();
       setSelected(null);
       return;
     }
     e.preventDefault();
-    (document.activeElement as HTMLElement | null)?.blur?.();
+    focusObject(target.id); // arrow keys and shortcuts now act on it
     setSelected(target.id);
     if (mode !== 'drag') setGestureMode(mode);
     gesture.current = {
       mode,
       id: target.id,
+      pointer: e.pointerId,
       sx: p.x,
       sy: p.y,
       el0: target,
@@ -442,34 +521,40 @@ export function Editor({ id }: { id: string }) {
     window.addEventListener('pointercancel', onUp);
   };
 
-  const onDoubleClick = (e: React.MouseEvent) => {
-    const node = (e.target as HTMLElement).closest('[data-id]');
-    const el = node && els.find((x) => x.id === node.getAttribute('data-id'));
-    if (!el) return;
+  /** Write on whatever this object has room for: its text, its caption, or its back. */
+  const write = (el: El) => {
     if (flipped === el.id) return startEditing(el.id, 'back');
     if (el.type === 'note') return startEditing(el.id, 'text');
     if ((el.type === 'photo' && el.format === 'polaroid') || el.type === 'strip') return startEditing(el.id, 'caption');
     if (el.type === 'photo') return toggleFlip(el.id);
   };
 
+  const onDoubleClick = (e: React.MouseEvent) => {
+    const node = (e.target as HTMLElement).closest('[data-id]');
+    const el = node && els.find((x) => x.id === node.getAttribute('data-id'));
+    if (el) write(el);
+  };
+
   /* ---------- uploads & drops ---------- */
 
   const upload = async (files: FileList | File[], at?: { x: number; y: number }) => {
     const list = Array.from(files).filter((f) => f.type.startsWith('image/'));
-    if (!list.length) return notify({ msg: 'Those files aren’t photos this browser can read.' });
+    if (!list.length) return notify({ msg: NOT_PHOTOS });
     const added: BoxPhoto[] = [];
+    setAdding(true);
     for (const f of list) {
       try {
         const { src, aspect } = await readPhoto(f);
         added.push({ id: uid(), src, aspect, name: f.name });
       } catch {
-        notify({ msg: `Couldn’t read ${f.name}` });
+        notify({ msg: `Couldn’t read ${f.name}. Try a JPEG or PNG.` });
       }
     }
+    setAdding(false);
     if (!added.length) return;
     setMeta((m) => (m ? { ...m, box: [...m.box, ...added] } : m));
     if (at) added.forEach((p, i) => addPhoto(p, { x: at.x + i * 28, y: at.y + i * 22 }));
-    notify({ msg: at ? `Pinned ${added.length === 1 ? 'your photo' : `${added.length} photos`} — ${added.length === 1 ? 'it’s' : 'they’re'} in your memory box too` : `${added.length} photo${added.length === 1 ? '' : 's'} added to your memory box` });
+    notify({ msg: at ? `Pinned ${added.length === 1 ? 'your photo' : `${added.length} photos`}. ${added.length === 1 ? 'It’s' : 'They’re'} in your memory box too.` : `${added.length} photo${added.length === 1 ? '' : 's'} added to your memory box` });
   };
 
   const removeFromBox = (pid: string) => {
@@ -542,7 +627,7 @@ export function Editor({ id }: { id: string }) {
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        saveNow().then(() => notify({ msg: 'Board saved' }));
+        saveAndTell();
         return;
       }
       if (isTyping(e.target)) return;
@@ -556,7 +641,9 @@ export function Editor({ id }: { id: string }) {
         hist.redo();
         return;
       }
-      if (!selected) return;
+      // single-key shortcuts only apply while you're on the board, not on a button or tab
+      const at = document.activeElement;
+      if (!selected || (at && at !== document.body && !holderRef.current?.contains(at))) return;
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
         remove(selected);
@@ -567,12 +654,15 @@ export function Editor({ id }: { id: string }) {
         duplicate(selected);
       } else if (e.key === ']') reorder(selected, 'front');
       else if (e.key === '[') reorder(selected, 'back');
+      else if (!mod && (e.key === '+' || e.key === '=')) resizeBy(selected, 1);
+      else if (!mod && (e.key === '-' || e.key === '_')) resizeBy(selected, -1);
+      else if (!mod && (e.key === '.' || e.key === '>')) rotateBy(selected, 1);
+      else if (!mod && (e.key === ',' || e.key === '<')) rotateBy(selected, -1);
       else if (e.key === 'Enter') {
         const el = hist.get().elements.find((x) => x.id === selected);
-        if (el?.type === 'note') {
-          e.preventDefault();
-          startEditing(el.id, 'text');
-        }
+        if (!el) return;
+        e.preventDefault();
+        write(el);
       } else if (e.key.startsWith('Arrow')) {
         e.preventDefault();
         const el = hist.get().elements.find((x) => x.id === selected);
@@ -580,13 +670,29 @@ export function Editor({ id }: { id: string }) {
         const n = e.shiftKey ? 12 : 2;
         const dx = e.key === 'ArrowLeft' ? -n : e.key === 'ArrowRight' ? n : 0;
         const dy = e.key === 'ArrowUp' ? -n : e.key === 'ArrowDown' ? n : 0;
-        patchEl(el.id, { x: clamp(el.x + dx, 0, BOARD_W), y: clamp(el.y + dy, 0, BOARD_H) });
+        // holding an arrow key is one undo step, like a drag
+        if (!nudging.current) {
+          nudging.current = true;
+          hist.begin();
+        }
+        patchEl(el.id, { x: clamp(el.x + dx, 0, BOARD_W), y: clamp(el.y + dy, 0, BOARD_H) }, 'live');
       }
     };
+    const endNudge = () => {
+      if (!nudging.current) return;
+      nudging.current = false;
+      hist.end();
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keyup', endNudge);
+    window.addEventListener('blur', endNudge);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', endNudge);
+      window.removeEventListener('blur', endNudge);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, hist, remove, duplicate, reorder, patchEl, saveNow, notify]);
+  }, [selected, flipped, hist, remove, duplicate, reorder, patchEl, resizeBy, rotateBy, saveAndTell]);
 
   /* ---------- toolbar placement ---------- */
 
@@ -602,7 +708,7 @@ export function Editor({ id }: { id: string }) {
     const below = above < 70;
     setTb({
       left: cx,
-      top: below ? sr.top - st.top + b.bottom * k + 14 : above,
+      top: below ? sr.top - st.top + b.bottom * k + (b.top * k < 44 - FRAME * k ? 54 : 14) : above, // 54 if the rotate handle hangs below
       below,
     });
   }, [sel, scale, flipped]);
@@ -612,26 +718,24 @@ export function Editor({ id }: { id: string }) {
   const used = useMemo(() => new Set(els.flatMap((e) => (e.type === 'photo' ? [e.src] : e.type === 'strip' ? e.srcs : []))), [els]);
   const full = fullness(els);
 
-  if (missing)
-    return (
-      <div className="missing">
-        <p>This board isn’t on the wall anymore.</p>
-        <button className="btn btn-dark" onClick={go.shelf}>Back to my boards</button>
-      </div>
-    );
-  if (!meta) return <div className="loading">Taking the board down from the wall…</div>;
+  if (missing) return <Missing kind={missing} />;
+  if (!meta) return <p className="loading" role="status">Taking the board down from the wall…</p>;
 
   const leave = async (to: () => void) => {
     finishEditing();
-    await saveNow();
-    to();
+    if (await saveNow()) return to();
+    notify({ msg: 'Your last changes couldn’t be saved.', action: { label: 'Leave anyway', fn: to } });
   };
 
-  const savedLabel = save.state === 'saving' ? 'Saving…' : save.state === 'error' ? 'Couldn’t save — try again' : `Saved ${new Date(save.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+  const savedLabel = save.state === 'saving' ? 'Saving…' : save.state === 'error' ? 'Couldn’t save. Try again' : 'Saved';
+  const describe = describing ? els.find((e) => e.id === describing) : undefined;
+  const editingEl = editing ? els.find((e) => e.id === editing.id) : undefined;
 
   return (
     <div className="editor">
+      <button className="skip" onClick={() => holderRef.current?.focus()}>Skip to the board</button>
       <header className="topbar">
+        <h1 className="sr-only" tabIndex={-1}>Editing {meta.title || 'Untitled board'}</h1>
         <div className="topbar-l">
           <button className="btn btn-icon" onClick={() => leave(go.shelf)} aria-label="Back to my boards" title="My boards">
             <Icon name="back" />
@@ -652,22 +756,27 @@ export function Editor({ id }: { id: string }) {
         </div>
 
         <div className="topbar-r">
-          <button className={`save-state is-${save.state}`} onClick={() => saveNow().then(() => notify({ msg: 'Board saved' }))} title="Saved automatically in this browser. Click to save now (⌘S)">
+          <button className={`save-state is-${save.state}`} onClick={saveAndTell} title="Saved automatically in this browser. Click to save now (⌘S)">
             {save.state === 'saved' ? <Icon name="check" size={15} /> : <span className="save-dot" />}
-            {savedLabel}
+            <span>
+              {savedLabel}
+              {save.state === 'saved' && <span className="save-time"> {new Date(save.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>}
+            </span>
           </button>
           <div className="menu-wrap">
-            <button className="btn btn-ghost" onClick={() => setSurfaceMenu((m) => !m)} aria-expanded={surfaceMenu}>
+            <button className="btn btn-ghost" onClick={() => setSurfaceMenu((m) => !m)} aria-haspopup="menu" aria-expanded={surfaceMenu} title="Board surface">
               <span className="surface-dot" style={{ backgroundColor: SURFACE_BASE[doc.surface], backgroundImage: `url(${texture(doc.surface)})` }} />
-              {SURFACES.find((s) => s.id === doc.surface)?.label}
+              <span className="sr-only">Board surface: </span>
+              <span className="btn-label">{SURFACES.find((s) => s.id === doc.surface)?.label}</span>
             </button>
             {surfaceMenu && (
-              <div className="menu surface-menu" role="menu">
-                <div className="menu-label">Board surface</div>
+              <Menu className="menu surface-menu" label="Board surface" onClose={() => setSurfaceMenu(false)}>
+                <div className="menu-label" aria-hidden>Board surface</div>
                 {SURFACES.map((s) => (
                   <button key={s.id} role="menuitemradio" aria-checked={doc.surface === s.id} className={doc.surface === s.id ? 'is-on' : ''}
-                    onClick={() => {
+                    onClick={(e) => {
                       hist.push({ ...hist.get(), surface: s.id });
+                      e.currentTarget.closest('.menu-wrap')?.querySelector('button')?.focus();
                       setSurfaceMenu(false);
                     }}>
                     <span className="surface-dot lg" style={{ backgroundColor: SURFACE_BASE[s.id], backgroundImage: `url(${texture(s.id)})` }} />
@@ -678,7 +787,7 @@ export function Editor({ id }: { id: string }) {
                     {doc.surface === s.id && <Icon name="check" size={16} />}
                   </button>
                 ))}
-              </div>
+              </Menu>
             )}
           </div>
           <button
@@ -693,14 +802,14 @@ export function Editor({ id }: { id: string }) {
                 await exportBoard(surfaceRef.current!.parentElement!, meta.title);
                 notify({ msg: 'Board saved as an image' });
               } catch {
-                notify({ msg: 'Couldn’t export this board' });
+                notify({ msg: 'This board couldn’t be saved as an image. Check your connection and try again.' });
               }
               setExporting(false);
             }}
           >
-            <Icon name="download" size={16} /> {exporting ? 'Exporting…' : 'Image'}
+            <Icon name="download" size={16} /> <span className="btn-label">{exporting ? 'Exporting…' : 'Save image'}</span>
           </button>
-          <button className="btn btn-dark" onClick={() => leave(() => go.view(id))}>
+          <button className="btn btn-dark look-back" onClick={() => leave(() => go.view(id))}>
             <Icon name="eye" size={16} /> Look back
           </button>
         </div>
@@ -708,6 +817,10 @@ export function Editor({ id }: { id: string }) {
 
       <div className="workspace">
         <MemoryBox
+          compact={compact}
+          open={drawer}
+          setOpen={setDrawer}
+          adding={adding}
           box={meta.box}
           used={used}
           tab={tab}
@@ -732,10 +845,13 @@ export function Editor({ id }: { id: string }) {
             if (sel && 'attach' in sel) hang(sel.id, a);
             else notify({ msg: 'Select a photo or note first, then choose how to hang it' });
           }}
-          onNote={addNote}
+          onNote={(p) => addNote(p)}
         />
 
-        <main className="stage" ref={stageRef}>
+        <main className="stage" ref={stageRef} aria-label="Board">
+          <p className="sr-only" id="board-keys">
+            Tab moves between objects, and from an object to its toolbar. Arrow keys move an object, plus and minus resize it, comma and period rotate it, Enter writes on it, and Delete takes it down.
+          </p>
           {printing && (
             <StripPrinter
               srcs={printing.srcs}
@@ -747,7 +863,7 @@ export function Editor({ id }: { id: string }) {
             />
           )}
           <div className="stage-fit" ref={fitBox}>
-            <div className="board-holder" style={{ width: (BOARD_W + FRAME * 2) * scale, height: (BOARD_H + FRAME * 2) * scale, ['--k' as string]: scale }}>
+            <div className="board-holder" ref={holderRef} tabIndex={-1} role="group" aria-label={`${fullnessWords(full, els.length)}, ${els.length} object${els.length === 1 ? '' : 's'}`} aria-describedby="board-keys" style={{ width: (BOARD_W + FRAME * 2) * scale, height: (BOARD_H + FRAME * 2) * scale, ['--k' as string]: scale }}>
               <div
                 className={`board-scale ${dropHint ? 'is-drop' : ''}`}
                 style={{ transform: `scale(${scale})` }}
@@ -760,6 +876,11 @@ export function Editor({ id }: { id: string }) {
                   const fid = (e.target as HTMLElement).dataset?.id;
                   if (fid && fid !== selected) setSelected(fid);
                 }}
+                onKeyDown={(e) => {
+                  // from an object, Tab goes to its toolbar first, then on to the next object
+                  const onObject = (e.target as HTMLElement).dataset?.id === selected;
+                  if (e.key === 'Tab' && !e.shiftKey && onObject && focusToolbar()) e.preventDefault();
+                }}
                 onDrop={onDrop}
               >
                 <BoardSurface
@@ -769,20 +890,20 @@ export function Editor({ id }: { id: string }) {
                   interactive
                   stateFor={(el) => ({
                     flipped: flipped === el.id,
-                    editing: editing?.id === el.id ? editing.field : null,
+                    editing: editing?.id === el.id && !compact ? editing.field : null,
                     lifted: lifted === el.id,
                     fresh: fresh === el.id,
                     selected: selected === el.id,
                   })}
                   onText={(eid, field, v) => patchEl(eid, { [field]: v } as Partial<El>, 'live')}
                   onDoneEditing={finishEditing}
-                  overlay={sel && !exporting ? <SelectionFrame el={sel} /> : null}
+                  overlay={sel && !exporting ? <SelectionFrame key={sel.id} el={sel} k={scale} rotating={gestureMode === 'rotate'} /> : null}
                 >
                   {els.length === 0 && (
                     <div className="board-empty no-export">
                       <div className="board-empty-card">
                         <p className="hand">Empty board</p>
-                        <p>Let’s fill it up! Pick a favorite photo from your memory box, or drag one right onto the board to get started.</p>
+                        <p>Let’s fill it up! Pick a favorite photo from your memory box{compact ? ' below' : ', or drag one right onto the board'} to get started.</p>
                       </div>
                     </div>
                   )}
@@ -791,8 +912,10 @@ export function Editor({ id }: { id: string }) {
             </div>
           </div>
 
-          {sel && tb && !gestureMode && !editing && (
+          {sel && tb && !gestureMode && !editing && !(compact && drawer) && (
             <SelectionToolbar
+              key={sel.id}
+              docked={compact}
               el={sel}
               flipped={flipped === sel.id}
               left={tb.left}
@@ -801,10 +924,30 @@ export function Editor({ id }: { id: string }) {
               onChange={(patch) => patchEl(sel.id, patch)}
               onFlip={() => toggleFlip(sel.id)}
               onEditText={() => startEditing(sel.id, 'text')}
+              onCaption={() => startEditing(sel.id, 'caption')}
+              onDescribe={() => setDescribing(sel.id)}
+              onResize={(dir) => resizeBy(sel.id, dir)}
+              onRotate={(dir) => rotateBy(sel.id, dir)}
+              onExit={(to) => {
+                if (to === 'object') return focusObject(sel.id), true;
+                const next = els[els.findIndex((x) => x.id === sel.id) + 1];
+                if (next) focusObject(next.id);
+                return !!next;
+              }}
               onFront={() => reorder(sel.id, 'front')}
               onBack={() => reorder(sel.id, 'back')}
               onDuplicate={() => duplicate(sel.id)}
               onDelete={() => remove(sel.id)}
+            />
+          )}
+          {compact && editing && editingEl && (
+            <TextSheet
+              key={editing.id + editing.field}
+              label={editing.field === 'back' ? 'Write on the back' : editing.field === 'caption' ? 'Caption' : 'Write on your note'}
+              value={(editingEl as Partial<Record<'text' | 'caption' | 'back', string>>)[editing.field] ?? ''}
+              multiline={editing.field !== 'caption'}
+              onChange={(v) => patchEl(editing.id, { [editing.field]: v } as Partial<El>, 'live')}
+              onDone={doneWriting}
             />
           )}
           {sel && tb && (gestureMode === 'resize' || gestureMode === 'rotate') && (
@@ -827,15 +970,15 @@ export function Editor({ id }: { id: string }) {
               </span>
               <span>
                 <strong>{fullnessWords(full, els.length)}</strong>
-                {full >= 0.85 ? ' — is there something you’d take down to make room?' : ` · 36 × 24 in board`}
+                {full >= 0.85 ? '. Is there something you’d take down to make room?' : ` · 36 × 24 in board`}
               </span>
             </div>
             <div className="hints">
               {sel ? (
                 sel.type === 'note' ? 'Double-click to write · drag the corners to resize' :
-                sel.type === 'photo' && sel.format === 'polaroid' ? 'Double-click to caption · drag the top handle to rotate' :
+                sel.type === 'photo' && sel.format === 'polaroid' ? 'Double-click to caption · drag the round handle to rotate' :
                 sel.type === 'photo' ? 'Double-click to write on the back · drag the corners to resize' :
-                'Drag corners to resize · top handle to rotate · Delete to remove'
+                'Drag corners to resize · round handle to rotate · Delete to remove'
               ) : (
                 'Click anything to pick it up · ⌘Z to undo'
               )}
@@ -844,14 +987,32 @@ export function Editor({ id }: { id: string }) {
         </main>
       </div>
 
+      {describe && (
+        <DescribeDialog
+          value={describe.type === 'photo' ? altFor(describe.src, describe.alt) : 'alt' in describe ? describe.alt ?? '' : ''}
+          onClose={() => setDescribing(null)}
+          onSave={(alt) => {
+            patchEl(describe.id, { alt } as Partial<El>);
+            // the same photo keeps its description in the memory box, and the next time it's pinned
+            if (describe.type === 'photo') setMeta((m) => (m ? { ...m, box: m.box.map((b) => (b.src === describe.src ? { ...b, alt } : b)) } : m));
+            setDescribing(null);
+            notify({ msg: 'Description saved' });
+          }}
+        />
+      )}
+
+      <p className="sr-only" role="status">{said}</p>
+      <div role="status">
       {toast && (
-        <div className="toast" role="status">
+        <div className="toast" onPointerEnter={() => setHoldToast(true)} onPointerLeave={() => setHoldToast(false)} onFocus={() => setHoldToast(true)} onBlur={() => setHoldToast(false)}>
           {toast.msg}
           {toast.action && (
             <button
               onClick={() => {
-                toast.action!.fn();
+                const { fn } = toast.action!;
                 setToast(null);
+                setHoldToast(false);
+                fn();
               }}
             >
               {toast.action.label}
@@ -859,15 +1020,23 @@ export function Editor({ id }: { id: string }) {
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }
 
-function SelectionFrame({ el }: { el: El }) {
+function SelectionFrame({ el, k, rotating }: { el: El; k: number; rotating: boolean }) {
   const { w, h } = baseSize(el);
+  // if the rotate handle would sit off the top of the board, hang it below; don't swap sides mid-turn
+  const below = useRef(false);
+  if (!rotating) {
+    const reach = (h * el.scale) / 2 + 44 / k;
+    const up = Math.cos((el.rot * Math.PI) / 180);
+    below.current = el.y - reach * up < -FRAME && el.y + reach * up < BOARD_H + FRAME;
+  }
   return (
     <div
-      className="sel no-export"
+      className={`sel no-export ${below.current ? 'rot-below' : ''}`}
       style={{ left: el.x, top: el.y, width: w * el.scale, height: h * el.scale, transform: `translate(-50%, -50%) rotate(${el.rot}deg)` }}
     >
       <div className="sel-rot-line" />

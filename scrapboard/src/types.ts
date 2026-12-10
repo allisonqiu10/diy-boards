@@ -33,6 +33,8 @@ export interface PhotoEl extends Base, Attachable {
   aspect: number;
   /** handwritten on the polaroid frame */
   caption?: string;
+  /** what the photo shows, for screen readers */
+  alt?: string;
 }
 
 export interface StripEl extends Base, Attachable {
@@ -40,6 +42,7 @@ export interface StripEl extends Base, Attachable {
   /** empty strings are empty slots */
   srcs: string[];
   caption?: string;
+  alt?: string;
 }
 
 export interface StickerEl extends Base {
@@ -49,6 +52,7 @@ export interface StickerEl extends Base {
   /** base width in board px */
   bw: number;
   label: string;
+  alt?: string;
 }
 
 export interface NoteEl extends Base, Attachable {
@@ -79,6 +83,7 @@ export interface BoxPhoto {
   src: string;
   aspect: number;
   name: string;
+  alt?: string;
 }
 
 export interface Board {

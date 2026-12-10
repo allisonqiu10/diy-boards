@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
-import type { Attach, El, NoteEl, TapePattern } from '../types';
+import type { Attach, El, NoteEl } from '../types';
 import { CAMERA, baseSize } from '../geometry';
+import { altFor, describe } from '../alt';
 import { LEGACY_TINTS, STICKY_TINTS, hanger } from '../catalog';
 
 export type Editing = null | 'text' | 'caption' | 'back';
@@ -15,11 +16,13 @@ interface Props {
   fresh?: boolean;
   selected?: boolean;
   interactive?: boolean;
+  /** wait to load photos until they scroll near the screen (home page previews) */
+  lazy?: boolean;
   onText?: (field: 'text' | 'caption' | 'back', value: string) => void;
   onDoneEditing?: () => void;
 }
 
-export function ElementView({ el, z, flipped, editing, lifted, fresh, selected, interactive, onText, onDoneEditing }: Props) {
+export function ElementView({ el, z, flipped, editing, lifted, fresh, selected, interactive, lazy, onText, onDoneEditing }: Props) {
   const { w, h } = baseSize(el);
   const style: CSSProperties = {
     left: el.x,
@@ -36,13 +39,19 @@ export function ElementView({ el, z, flipped, editing, lifted, fresh, selected, 
   const hasBack = el.type === 'photo' || el.type === 'strip' || el.type === 'note';
 
   return (
-    <div className={cls} style={style} data-id={el.id} tabIndex={interactive ? 0 : -1} role={interactive ? 'button' : undefined} aria-label={describe(el)}>
+    <div
+      className={cls}
+      style={style}
+      data-id={el.id}
+      // while its text is being edited it holds a textarea, so it can't also be a button
+      {...(interactive ? { tabIndex: 0, role: editing ? 'group' : 'button', 'aria-label': describe(el) } : {})}
+    >
       <div className={`flipper ${flipped ? 'is-flipped' : ''}`}>
-        <div className="face front">
-          <Front el={el} editing={editing} onText={onText} onDone={onDoneEditing} />
+        <div className="face front" aria-hidden={flipped || undefined}>
+          <Front el={el} lazy={lazy} editing={editing} onText={onText} onDone={onDoneEditing} />
         </div>
         {hasBack && (
-          <div className="face back">
+          <div className="face back" aria-hidden={!flipped || undefined}>
             <Back el={el} editing={flipped && editing === 'back'} onText={onText} onDone={onDoneEditing} />
           </div>
         )}
@@ -52,27 +61,13 @@ export function ElementView({ el, z, flipped, editing, lifted, fresh, selected, 
   );
 }
 
-export function describe(el: El): string {
-  switch (el.type) {
-    case 'photo':
-      return `${el.format === 'print' ? 'Photo print' : el.format === 'polaroid' ? 'Polaroid' : 'Postcard'}${el.caption ? `: ${el.caption}` : ''}`;
-    case 'strip':
-      return `Photo strip of ${el.srcs.length}`;
-    case 'sticker':
-      return `${el.label} sticker`;
-    case 'note':
-      return `Note: ${el.text.split('\n')[0]}`;
-    case 'tape':
-      return 'Washi tape';
-  }
-}
-
-function EditableText({ value, onChange, onDone, className, placeholder, multiline = true }: {
+function EditableText({ value, onChange, onDone, className, placeholder, label, multiline = true }: {
   value: string;
   onChange: (v: string) => void;
   onDone?: () => void;
   className: string;
   placeholder: string;
+  label: string;
   multiline?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -88,6 +83,7 @@ function EditableText({ value, onChange, onDone, className, placeholder, multili
       className={`${className} editing`}
       value={value}
       placeholder={placeholder}
+      aria-label={label}
       spellCheck={false}
       onChange={(e) => onChange(multiline ? e.target.value : e.target.value.replace(/\n/g, ''))}
       onPointerDown={(e) => e.stopPropagation()}
@@ -95,7 +91,9 @@ function EditableText({ value, onChange, onDone, className, placeholder, multili
         e.stopPropagation();
         if (e.key === 'Escape' || (e.key === 'Enter' && (e.metaKey || !multiline))) {
           e.preventDefault();
+          const object = e.currentTarget.closest<HTMLElement>('.el');
           onDone?.();
+          object?.focus({ preventScroll: true });
         }
       }}
       onBlur={() => onDone?.()}
@@ -103,16 +101,17 @@ function EditableText({ value, onChange, onDone, className, placeholder, multili
   );
 }
 
-function Front({ el, editing, onText, onDone }: { el: El; editing?: Editing; onText?: Props['onText']; onDone?: () => void }) {
+function Front({ el, lazy, editing, onText, onDone }: { el: El; lazy?: boolean; editing?: Editing; onText?: Props['onText']; onDone?: () => void }) {
+  const loading = lazy ? 'lazy' : undefined;
   switch (el.type) {
     case 'photo': {
-      const img = el.src ? <img src={el.src} alt="" draggable={false} /> : <EmptySlot />;
+      const img = el.src ? <img src={el.src} alt={altFor(el.src, el.alt)} loading={loading} decoding="async" draggable={false} /> : <EmptySlot />;
       if (el.format === 'polaroid')
         return (
           <div className="polaroid">
             <div className="polaroid-img" data-slot="0">{img}</div>
             {editing === 'caption' ? (
-              <EditableText className="polaroid-caption" value={el.caption ?? ''} placeholder="write a caption" multiline={false}
+              <EditableText className="polaroid-caption" value={el.caption ?? ''} label="Caption" placeholder="write a caption" multiline={false}
                 onChange={(v) => onText?.('caption', v)} onDone={onDone} />
             ) : (
               <div className="polaroid-caption">{el.caption}</div>
@@ -137,10 +136,10 @@ function Front({ el, editing, onText, onDone }: { el: El; editing?: Editing; onT
       return (
         <div className="strip">
           {el.srcs.map((s, i) => (
-            <div className="strip-frame" key={i} data-slot={i}>{s ? <img src={s} alt="" draggable={false} /> : <EmptySlot small />}</div>
+            <div className="strip-frame" key={i} data-slot={i}>{s ? <img src={s} alt={i === 0 && el.alt ? el.alt : altFor(s)} loading={loading} decoding="async" draggable={false} /> : <EmptySlot small />}</div>
           ))}
           {editing === 'caption' ? (
-            <EditableText className="strip-label" value={el.caption ?? ''} placeholder="write a caption" multiline={false}
+            <EditableText className="strip-label" value={el.caption ?? ''} label="Caption" placeholder="write a caption" multiline={false}
               onChange={(v) => onText?.('caption', v)} onDone={onDone} />
           ) : (
             <div className="strip-label">{el.caption || '· · ·'}</div>
@@ -148,7 +147,7 @@ function Front({ el, editing, onText, onDone }: { el: El; editing?: Editing; onT
         </div>
       );
     case 'sticker':
-      return <img className="sticker" src={el.src} alt="" draggable={false} />;
+      return <img className="sticker" src={el.src} alt={el.alt ?? ''} draggable={false} />;
     case 'note':
       return <Note el={el} editing={editing === 'text'} onText={onText} onDone={onDone} />;
     case 'tape':
@@ -171,9 +170,9 @@ function Note({ el, editing, onText, onDone }: { el: NoteEl; editing: boolean; o
   return (
     <div className={`note note-${el.paper} font-${el.font}`} style={style}>
       {editing ? (
-        <EditableText className="note-text" value={el.text} placeholder="Write something…" onChange={(v) => onText?.('text', v)} onDone={onDone} />
+        <EditableText className="note-text" value={el.text} label="Note text" placeholder="Write something…" onChange={(v) => onText?.('text', v)} onDone={onDone} />
       ) : (
-        <div className="note-text">{el.text || <span className="placeholder">Double-click to write</span>}</div>
+        <div className="note-text">{el.text || <span className="placeholder">Nothing written yet</span>}</div>
       )}
     </div>
   );
@@ -183,7 +182,7 @@ function Back({ el, editing, onText, onDone }: { el: El; editing?: boolean; onTe
   const text = 'back' in el ? el.back ?? '' : '';
   const isPostcard = el.type === 'photo' && el.format === 'postcard';
   const body = editing ? (
-    <EditableText className="back-text" value={text} placeholder="Write on the back…" onChange={(v) => onText?.('back', v)} onDone={onDone} />
+    <EditableText className="back-text" value={text} label="Writing on the back" placeholder="Write on the back…" onChange={(v) => onText?.('back', v)} onDone={onDone} />
   ) : (
     <div className="back-text">{text || <span className="placeholder">Nothing written on the back</span>}</div>
   );
@@ -258,5 +257,3 @@ function Attachment({ kind, color, scale }: { kind: Attach; color: string; scale
     </div>
   );
 }
-
-export const tapeSwatch = (p: TapePattern) => `tape tape-${p}`;

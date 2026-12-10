@@ -1,8 +1,8 @@
-import { toPng } from 'html-to-image';
 import { BOARD_H, BOARD_W, FRAME } from './geometry';
 
 /** Render the framed board (at native size, without UI) and download it. */
 export async function exportBoard(frame: HTMLElement, title: string) {
+  const { toPng } = await import('html-to-image'); // only needed when someone saves an image
   const w = BOARD_W + FRAME * 2;
   const h = BOARD_H + FRAME * 2;
   const url = await toPng(frame, {
