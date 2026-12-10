@@ -50,12 +50,12 @@ The site covers making a board, decorating it, looking back on it and saving it 
 
 ### Success criteria:
 
-| What I hoped for | How it went |
+| Goal | Execution |
 |---|---|
-| Someone new can start a board and pin a photo without being told how | All the steps work, but I still want to watch someone try it for the first time |
-| Your boards are still there when you come back | Yes, as long as you use the same browser |
-| You can use it on a phone, tablet or computer, with a mouse, touch or a keyboard | Yes in Chrome, though I tested the phone and tablet versions on a computer and not on real devices |
-| The text is easy to read, and you can do everything without a mouse | Yes, it passes automated WCAG AA checks and works by keyboard, but I haven't tried it with people who use screen readers |
+| Someone new can start a board and pin a photo without being told how | The home page opens with a "start a cork board" button, and an empty board tells you what to do first. I still want to watch someone try it for the first time |
+| Your boards are still there when you come back | Every change saves automatically in your browser, so you can pick up where you left off on the same device |
+| You can use it on a phone, tablet or computer, with a mouse, touch or a keyboard | The layout changes to fit each screen size, and anything you can drag also works with buttons and keys. I tested the smaller sizes in Chrome on a computer, not on real devices |
+| The text is easy to read, and you can do everything without a mouse | The colors pass automated WCAG AA contrast checks, and I tested the main steps by keyboard. I haven't tried it with people who use screen readers |
 
 ## Features
 
