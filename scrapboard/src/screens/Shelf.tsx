@@ -8,7 +8,7 @@ import { Modal } from '../components/Modal';
 import { SURFACES } from '../catalog';
 import { SURFACE_BASE, texture } from '../textures';
 import { uid } from '../geometry';
-import { useScreen } from '../hooks';
+import { useMedia, useScreen } from '../hooks';
 import { Missing } from './Missing';
 import { go, href } from '../App';
 
@@ -187,6 +187,7 @@ function NewBoard({ initial, onClose }: { initial: Surface; onClose: () => void 
 const SLIDES = [...SURFACES.filter((s) => s.id === 'cork'), ...SURFACES.filter((s) => s.id !== 'cork')];
 
 const STEP = 36; // degrees between boards on the wheel
+const SLIDE = 1.12; // on phones, the distance between boards, in board widths
 const N = SLIDES.length;
 /** Signed distance from the wheel's current position, wrapped so the wheel spins forever. */
 const wrap = (d: number) => ((((d + N / 2) % N) + N) % N) - N / 2;
@@ -195,6 +196,7 @@ const wrap = (d: number) => ((((d + N / 2) % N) + N) % N) - N / 2;
  * The boards hang on a big wheel whose hub sits off the right edge of the page.
  * Scrolling (or dragging, swiping, arrow keys) spins it: the next board swings up from
  * the bottom right while the current one rises out of view. Only one board shows at rest.
+ * On phones the boards sit side by side instead, and slide with the finger.
  */
 function HeroWheel({ onPick }: { onPick: (s: Surface) => void }) {
   const [pos, setPos] = useState(0);
@@ -207,6 +209,7 @@ function HeroWheel({ onPick }: { onPick: (s: Surface) => void }) {
   const at = ((Math.round(pos) % N) + N) % N;
   const atRef = useRef(at);
   atRef.current = at;
+  const slides = useMedia('(max-width: 720px)'); // keep in step with styles.css
   const spin = (by: number) => setPos((p) => Math.round(p) + by);
 
   // The button you were on swings away, so focus follows the wheel to the new front board.
@@ -243,7 +246,12 @@ function HeroWheel({ onPick }: { onPick: (s: Surface) => void }) {
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
-  const unit = () => (wheelEl.current?.offsetHeight ?? 600) * 0.55;
+  /** How far to drag for one board. On phones that's exactly one board along, so it stays under the finger. */
+  const unit = () => {
+    const el = wheelEl.current;
+    if (slides) return (el?.querySelector<HTMLElement>('.wheel-board')?.offsetWidth ?? 320) * SLIDE;
+    return (el?.offsetHeight ?? 600) * 0.55;
+  };
 
   return (
     <section className="hero" aria-labelledby="site-title">
@@ -295,12 +303,13 @@ function HeroWheel({ onPick }: { onPick: (s: Surface) => void }) {
         {SLIDES.map((sf, i) => {
           const d = wrap(i - pos);
           const front = i === at;
-          const fade = Math.max(0, 1 - Math.abs(d) * 1.15); // only the front board shows at rest
+          // only the front board shows at rest
+          const fade = slides ? (Math.abs(d) < 1.5 ? 1 : 0) : Math.max(0, 1 - Math.abs(d) * 1.15);
           return (
             <button
               key={sf.id}
               className={`wheel-board ${front ? 'is-front' : ''}`}
-              style={{ transform: `rotate(${-d * STEP}deg)`, opacity: fade, zIndex: 10 - Math.round(Math.abs(d)) }}
+              style={{ transform: slides ? `translateX(${d * SLIDE * 100}%)` : `rotate(${-d * STEP}deg)`, opacity: fade, zIndex: 10 - Math.round(Math.abs(d)) }}
               tabIndex={front ? 0 : -1}
               aria-hidden={!front}
               aria-label={`Start a ${sf.label.toLowerCase()} board`}
