@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Board, Surface } from '../types';
-import { deleteBoard, listBoards, restoreSamples, saveBoard } from '../store';
+import { EXAMPLE_ID, deleteBoard, listBoards, restoreSamples, saveBoard } from '../store';
 import { BoardSurface, useFitScale } from '../components/BoardSurface';
 import { Icon } from '../components/Icon';
 import { Modal } from '../components/Modal';
@@ -53,7 +53,7 @@ export function Shelf() {
               <div>
                 <h3 id={`t-${b.id}`}>{b.title}</h3>
                 {b.date && <p className="hung-date">{b.date}</p>}
-                <p>{count(b)}</p>
+                <p>{b.id === EXAMPLE_ID && 'Example board · '}{count(b)}</p>
               </div>
               <div className="hung-actions">
                 <a className="btn btn-ghost btn-sm" href={href.edit(b.id)} aria-label={`Edit ${b.title}`}>
@@ -83,7 +83,7 @@ export function Shelf() {
       {boards && boards.length === 0 && (
         <p className="shelf-empty">
           No boards on the wall yet.{' '}
-          <button className="link" onClick={() => restoreSamples().then(load).catch(() => setFailed(true))}>Bring back the sample boards</button>
+          <button className="link" onClick={() => restoreSamples().then(load).catch(() => setFailed(true))}>Bring back the example board</button>
         </p>
       )}
       </section>

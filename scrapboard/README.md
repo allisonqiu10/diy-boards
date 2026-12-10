@@ -19,7 +19,8 @@ A working prototype for the Writing Across Media remediation project: a physical
 - **Stickers:** cut your own out of any photo, on your device.
 - **Notes:** index cards, sticky notes, notebook pages and ticket stubs.
 - **Arranging:** drag, resize, rotate, layer, duplicate, undo and redo, with a mouse, a finger or the keyboard.
-- **Keeping:** saves automatically in your browser, and exports a board as a PNG.
+- **Private to you:** every visitor gets their own space, starting with one example board. Boards are saved only in the browser that made them, so nobody else can see them, even with a link. They're still there when you come back.
+- **Keeping:** saves automatically, and exports a board as a PNG.
 
 ---
 
@@ -49,7 +50,7 @@ Open <http://localhost:5183>. `npm run build` type-checks the project and writes
 
 ### A five-minute test path
 
-1. **Home:** three sample boards hang under "past boards" (Senior Year, Club Mems, Summer '25). Click **Senior Year** to *look back* at it.
+1. **Home:** one example board, **Senior Year**, hangs under "past boards". Click it to *look back* at it.
 2. **Look back:** click the Polaroid. It lifts off the board. Click it again (or press **Turn it over**) and read the back. Press Esc to put it back.
 3. Click **Edit board**.
 4. **Pick up and move:** drag any photo. It lifts with a deeper shadow and settles when you let go.
@@ -92,7 +93,7 @@ Open <http://localhost:5183>. `npm run build` type-checks the project and writes
 | **JavaScript** | TypeScript throughout. React renders the interface from state. The undo history is a reducer that records each gesture as one step ([useHistory.ts](src/editor/useHistory.ts)). Photo shrinking, surface textures and sticker die-cutting are written directly against the Canvas API. |
 | **DOM manipulation** | Beyond React: measuring objects to place the toolbar and resize handles, finding what's under a dropped photo with `elementsFromPoint`, managing keyboard focus, `ResizeObserver` to fit the board to any window, and the Web Animations API for the photo booth ([StripPrinter.tsx](src/editor/StripPrinter.tsx)). |
 | **Event handling** | Pointer events for drag, resize and rotate, so one code path covers mouse, pen and touch. Also wheel, drag-and-drop, double-click, keyboard shortcuts, `hashchange` for routing, and `pagehide`/`visibilitychange` to save before the page goes away ([Editor.tsx](src/screens/Editor.tsx)). |
-| **Browser storage** | Boards and stickers live in IndexedDB, because photos are too big for `localStorage`. `localStorage` holds one flag: whether the sample boards have been added ([store.ts](src/store.ts)). |
+| **Browser storage** | Boards and stickers live in IndexedDB, because photos are too big for `localStorage`. `localStorage` only remembers that the example board has been set up ([store.ts](src/store.ts)). |
 
 ## Accessibility
 
@@ -187,7 +188,7 @@ Free resizing (45–240% of real size), rotation, unlimited layering and re-laye
 
 ### 4. How the interface affects which memories users select
 
-- **Two steps by design:** box → board. The box shows "**8 of 10 pinned**", making it visible that some memories were left out on purpose (see the Senior Year sample).
+- **Two steps by design:** box → board. The box shows "**8 of 10 pinned**", making it visible that some memories were left out on purpose (see the Senior Year example).
 - **Real-size placement** makes a photo look small on a 36 × 24 in board. If you want it bigger, enlarging it is a conscious choice.
 - **The fullness meter** ("Plenty of room → Taking shape → Nicely full → Almost no room left") never blocks you. Near full it asks: *"is there something you'd take down to make room?"* That's the physical constraint reframed as a question rather than a wall.
 - **No bulk "add all" to the board,** and no grid auto-layout. Each object is placed one at a time.
@@ -228,9 +229,9 @@ Features considered and left out on purpose: free-form drawing, filters, AI layo
 - **Touch:** you tap a photo in the memory box to pin it. Dragging it out of the box needs a mouse.
 - **The home page wheel** uses the scroll gesture, so with the pointer over the big board, scrolling spins the surfaces instead of moving the page. Scroll from anywhere else to reach past boards.
 - **Fullness** is an estimate (total object area, ignoring overlap). It's meant as a feeling, not a measurement.
-- **Sample content** uses photos from the portfolio project. Their notes and captions are examples.
+- **The example board** uses photos from the portfolio project. Its notes and captions are examples.
 - **Sticker cut-outs** run on-device with `@imgly/background-removal` (an ONNX segmentation model). Your photo never leaves the browser, but the model files (about 40 MB) are downloaded from IMG.LY's CDN the first time and then cached. Offline, it falls back to a simple "flood-fill from the edges" cut-out that works best on plain backgrounds. Separate objects become separate stickers (up to 6 per photo). Objects that touch each other come out as one sticker. The library is AGPL-licensed, which is fine for this class prototype but would matter for a commercial product.
-- **Your stickers** are shared across all boards and stored in this browser only. If you delete every board, the home page offers to bring the sample boards back.
+- **Your stickers** are shared across all boards and stored in this browser only. If you delete every board, the home page offers to bring the example board back.
 - **P2 features** (collaboration, sharing, discovery, accounts, cloud) are intentionally not built.
 
 ## Future improvements
@@ -258,7 +259,7 @@ src/
   alt.ts              spoken descriptions of photos and objects
   hooks.ts            screen size, page titles and focus between screens
   textures.ts         generated cork/linen/kraft/felt/paper tiles
-  seed.ts             the three sample boards
+  seed.ts             the example board new visitors start with
   store.ts            IndexedDB persistence, photo downscaling
   stickerize.ts       background removal and die-cut borders
   exportBoard.ts      PNG export

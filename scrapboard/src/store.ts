@@ -9,9 +9,20 @@ import { sampleBoards } from './seed';
  */
 const db = createStore('pinned-scrapboards', 'boards');
 const SEEDED = 'pinned:seeded:v13';
+const ONE_EXAMPLE = 'pinned:one-example';
+export const EXAMPLE_ID = 'sample-senior';
 
 async function ensureSeeded() {
   if (!localStorage.getItem(SEEDED)) return restoreSamples();
+  // Earlier visitors got three samples; now there's one example. Take the other two down, but
+  // only if they were never saved: a fresh sample's two dates are always exactly this far apart.
+  if (!localStorage.getItem(ONE_EXAMPLE)) {
+    for (const [id, gap] of [['sample-club', 2e9 - 4e5], ['sample-summer', 3e8 - 6e5]] as const) {
+      const b = await get<Board>(id, db);
+      if (b && b.updatedAt - b.createdAt === gap) await del(id, db);
+    }
+    localStorage.setItem(ONE_EXAMPLE, '1');
+  }
   // One-off fix for boards seeded earlier: the "When" line held club names, not a time.
   const club = await get<Board>('sample-club', db);
   if (club?.date === 'Hack4Impact + PEM') await set(club.id, { ...club, date: 'Junior & senior year' }, db);
@@ -47,6 +58,7 @@ export async function restoreSamples() {
   for (const id of RETIRED) await del(id, db);
   for (const b of sampleBoards()) await set(b.id, b, db);
   localStorage.setItem(SEEDED, '1');
+  localStorage.setItem(ONE_EXAMPLE, '1');
 }
 
 /** Downscale an uploaded photo so a board stays small enough to keep. */

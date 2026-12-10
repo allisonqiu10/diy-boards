@@ -2,9 +2,8 @@ import type { Attach, Board, BoxPhoto, El, NoteEl, PhotoEl, StripEl } from './ty
 import { P, PIN_COLORS } from './catalog';
 
 const ASPECT: Record<string, number> = {
-  'mems-1': 1.333, 'mems-2': 1.333, 'mems-3': 1.775, 'mems-4': 1.775, 'mems-5': 0.75, 'mems-6': 0.75, 'mems-7': 0.75,
-  night: 0.667, fall: 1.333, statue: 1.775, 'white-dress': 0.563, formal: 0.563, garden: 1.775,
-  'h4i-1': 1.499, 'h4i-2': 1.182, 'pem-1': 0.667, 'pem-2': 1.776, 'pem-3': 1.776, 'pem-4': 1.776, portrait: 0.563,
+  'mems-1': 1.333, 'mems-2': 1.333, 'mems-5': 0.75, 'mems-7': 0.75, night: 0.667, fall: 1.333,
+  'white-dress': 0.563, formal: 0.563, garden: 1.775, portrait: 0.563,
 };
 const aspect = (n: string) => ASPECT[n] ?? 1;
 const src = (n: string) => `${P}${n}.jpg`;
@@ -24,6 +23,7 @@ function note(paper: NoteEl['paper'], font: NoteEl['font'], text: string, x: num
 }
 const box = (names: string[]): BoxPhoto[] => names.map((nm) => ({ id: id(), src: src(nm), aspect: aspect(nm), name: nm }));
 
+/** The one board every new visitor starts with. */
 export function sampleBoards(): Board[] {
   const now = Date.now();
   const senior: El[] = [
@@ -38,30 +38,8 @@ export function sampleBoards(): Board[] {
     note('sticky', 'pen', 'last first day\nof school', 1225, 760, 1.1, -5, 'bead', '#B9D0EE'),
   ];
 
-  const club: El[] = [
-    photo('h4i-1', 'postcard', 270, 300, 1.25, -3, 'corners', { back: 'First general meeting. We actually shipped something this year.' }),
-    photo('h4i-2', 'polaroid', 570, 295, 1.4, 3, 'star', { caption: 'h4i fam' }),
-    photo('pem-1', 'print', 830, 340, 1.25, -2, 'clip', { back: 'Rush week.' }),
-    photo('pem-2', 'print', 1160, 290, 1.2, 3, 'heart', { back: 'Retreat!!' }),
-    note('index', 'pen', "things I'll miss:\nlate-night work sessions\nthe group chat", 300, 715, 1.3, -2, 'pin'),
-    note('ticket', 'type', 'GENERAL MEETING\nTHURS · 7PM\nBRING A FRIEND', 640, 760, 1.25, 3, 'none'),
-    note('sticky', 'pen', 'e-board\n2026!!', 890, 745, 1.1, -4, 'gem', '#DCDFF7'),
-    photo('pem-3', 'camera', 1190, 680, 1.1, 3, 'none', { back: 'Everyone, for once.' }),
-  ];
-
-  const summer: El[] = [
-    photo('mems-3', 'polaroid', 540, 400, 1.4, -3, 'clip-red', { caption: 'i love ny' }),
-    photo('mems-6', 'print', 860, 410, 1.3, 4, 'pin', { back: 'Had to get the sign photo.' }),
-    note('index', 'type', 'to do this summer:\nsay yes more', 720, 720, 1.25, 2, 'pin'),
-    { id: id(), type: 'strip', srcs: ['', '', ''], x: 1110, y: 640, scale: 1.25, rot: 4, attach: 'pin', pinColor: pin(3) },
-  ];
-
   return [
     { id: 'sample-senior', title: 'Senior Year', date: 'Class of 2026', surface: 'sky', elements: senior,
       box: box(['mems-2', 'mems-5', 'formal', 'white-dress', 'garden', 'fall', 'night', 'mems-1', 'mems-7', 'portrait']), createdAt: now - 9e8, updatedAt: now - 2e5 },
-    { id: 'sample-club', title: 'Club Mems', date: 'Junior & senior year', surface: 'paper', elements: club,
-      box: box(['h4i-1', 'h4i-2', 'pem-1', 'pem-2', 'pem-3', 'pem-4']), createdAt: now - 2e9, updatedAt: now - 4e5 },
-    { id: 'sample-summer', title: "Summer '25", date: 'Summer 2025', surface: 'sky', elements: summer,
-      box: box(['mems-3', 'mems-6', 'mems-4', 'statue']), createdAt: now - 3e8, updatedAt: now - 6e5 },
   ];
 }
