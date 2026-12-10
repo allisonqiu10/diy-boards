@@ -357,7 +357,8 @@ textarea.note-text { border: 0; background: rgba(255,255,255,.18); resize: none;
 .hero-sub { font-family: var(--ui); font-size: clamp(18px, 1.9vw, 26px); color: var(--ink); margin: calc(var(--ts) * -0.15) 0 0 calc(var(--ts) * 0.74); letter-spacing: 0.005em; word-spacing: 0.08em; white-space: nowrap; }
 .hero { overflow: clip; }
 .wheel {
-  --bw: clamp(420px, 53vw, 900px); --R: calc(var(--bw) * 1.35);
+  /* in a short window the board gets smaller, so it stays clear of the menu */
+  --bw: min(clamp(420px, 53vw, 900px), max(270px, (92vh - 164px) * 1.5)); --R: calc(var(--bw) * 1.35);
   position: relative; align-self: stretch; min-height: min(80vh, 760px); min-width: 0;
   cursor: grab; touch-action: pan-y;
   -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);

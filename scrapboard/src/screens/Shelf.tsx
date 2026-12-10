@@ -129,14 +129,18 @@ function NewBoard({ initial, onClose }: { initial: Surface; onClose: () => void 
   const [date, setDate] = useState('');
   const [surface, setSurface] = useState<Surface>(initial);
   const [error, setError] = useState(false);
+  const saving = useRef(false);
 
   const create = async () => {
+    if (saving.current) return; // a double-click still makes one board
+    saving.current = true;
     const now = Date.now();
     const b: Board = { id: uid(), title: title.trim() || 'Untitled board', date: date.trim(), surface, elements: [], box: [], createdAt: now, updatedAt: now };
     try {
       await saveBoard(b);
       go.edit(b.id);
     } catch {
+      saving.current = false;
       setError(true);
     }
   };
