@@ -3,6 +3,7 @@ import type { Board, Surface } from '../types';
 import { EXAMPLE_ID, deleteBoard, listBoards, restoreSamples, saveBoard } from '../store';
 import { BoardSurface, useFitScale } from '../components/BoardSurface';
 import { Icon } from '../components/Icon';
+import { SiteNav } from '../components/SiteNav';
 import { Modal } from '../components/Modal';
 import { SURFACES } from '../catalog';
 import { SURFACE_BASE, texture } from '../textures';
@@ -36,6 +37,8 @@ export function Shelf() {
   if (failed) return <Missing kind="error" />;
 
   return (
+    <>
+    <SiteNav here="home" />
     <main className="home">
       <HeroWheel onPick={(sf) => setCreating(sf)} />
 
@@ -68,7 +71,7 @@ export function Shelf() {
         ))}
 
         {boards && (
-          <article className="hung hung-new">
+          <div className="hung hung-new">
             <button className="new-frame" onClick={() => setCreating('sky')}>
               <span className="new-frame-inner">
                 <Icon name="plus" size={22} />
@@ -76,7 +79,7 @@ export function Shelf() {
                 <span>36 × 24 in, ready for whatever you choose to keep</span>
               </span>
             </button>
-          </article>
+          </div>
         )}
         </div>
 
@@ -110,6 +113,7 @@ export function Shelf() {
         </Modal>
       )}
     </main>
+    </>
   );
 }
 
@@ -179,7 +183,7 @@ function NewBoard({ initial, onClose }: { initial: Surface; onClose: () => void 
   );
 }
 
-// Cork leads, like the physical board this remediates.
+// Cork leads, like the board you'd hang on a real wall.
 const SLIDES = [...SURFACES.filter((s) => s.id === 'cork'), ...SURFACES.filter((s) => s.id !== 'cork')];
 
 const STEP = 36; // degrees between boards on the wheel
@@ -201,6 +205,8 @@ function HeroWheel({ onPick }: { onPick: (s: Surface) => void }) {
   const wheelLock = useRef(0);
   const wheelEl = useRef<HTMLDivElement>(null);
   const at = ((Math.round(pos) % N) + N) % N;
+  const atRef = useRef(at);
+  atRef.current = at;
   const spin = (by: number) => setPos((p) => Math.round(p) + by);
 
   // The button you were on swings away, so focus follows the wheel to the new front board.
@@ -213,11 +219,13 @@ function HeroWheel({ onPick }: { onPick: (s: Surface) => void }) {
     const el = wheelEl.current;
     if (!el) return;
     // Scrolling over the board spins it one board per gesture; trackpad momentum is ignored
-    // until the spin settles.
+    // until the spin settles. Past the first or last surface, scrolling moves the page again,
+    // so the wheel never traps anyone who just wants to reach their boards.
     const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       const now = Date.now();
+      if (now >= wheelLock.current && atRef.current === (delta > 0 ? N - 1 : 0)) return;
+      e.preventDefault();
       if (now < wheelLock.current) {
         wheelLock.current = Math.max(wheelLock.current, now + 220); // still the same swipe's momentum
         return;

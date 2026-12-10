@@ -1,3 +1,4 @@
+import { SiteNav } from '../components/SiteNav';
 import { useScreen } from '../hooks';
 
 const COPY = {
@@ -10,10 +11,13 @@ export function Missing({ kind }: { kind: keyof typeof COPY }) {
   const { title, body } = COPY[kind];
   useScreen(title);
   return (
+    <>
+    <SiteNav />
     <main className="missing">
       <h1 tabIndex={-1}>{title}</h1>
       <p>{body}</p>
       <a className="btn btn-dark" href="#/">Back to my boards</a>
     </main>
+    </>
   );
 }
