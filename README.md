@@ -6,13 +6,11 @@ A place to make memory boards online, the way you would with a corkboard, printe
 
 ![The editor: a blue linen board with Polaroids, prints, a photo strip, a camera and notes pinned to it, beside the memory box of photos](docs/editor.jpg)
 
-## Why it exists
+## Why I made it
 
-Most photos end up in a camera roll and never get looked at again. Making a real board is different. You choose which memories matter, decide where each one goes, and end up with something you want to keep.
+Although I take photos constantly, most of them disappear into my camera roll and are never looked at again. Making a real board feels different because the space is limited, so I have to decide which memories matter, choose where each one goes, and live with what doesn't fit.
 
-diy memory boards brings that to the screen. A board has edges, so space is limited and you have to choose. Your photos go into a **memory box** first, and only the ones you pick get pinned up. Photos look and behave like real prints: you can hang them with pins, tape or clips, write on them, and turn them over to read what's on the back.
-
-It also does what a real board can't. You can resize anything, move it as often as you like, undo a change, and start a new board whenever you want.
+I wanted to bring that process to the screen without losing what makes it meaningful. Photos go into a **memory box** first, and only the ones you choose get pinned up, which means that nothing lands on the board by accident. Once they're there, they behave like real prints: you can hang them with pins, tape or clips, write on them, and turn them over to read what's on the back. At the same time, you can do things that paper doesn't allow, such as resizing a photo, undoing a change, or starting a new board whenever you want.
 
 ## What you can do
 
@@ -54,7 +52,7 @@ Then open <http://localhost:5183>. `npm run build` checks the code and makes the
 ## How it's made
 
 - **HTML:** every page has one main area and one main heading. Pop-ups, forms, tables and links use the real HTML elements for the job.
-- **CSS:** one stylesheet with shared colours, type, corners and shadows. Grid and Flexbox handle layout, and the paper, tape and torn edges are drawn in CSS.
+- **CSS:** one stylesheet with shared colors, type, corners and shadows. Grid and Flexbox handle layout, and the paper, tape and torn edges are drawn in CSS.
 - **JavaScript:** written in TypeScript with React. Dragging, resizing and rotating use pointer events, so a mouse, pen and finger all work the same way. Undo treats each gesture as one step.
 - **Storage:** boards are kept in the browser's IndexedDB, and uploaded photos are shrunk first so they fit.
 
@@ -67,17 +65,19 @@ Then open <http://localhost:5183>. `npm run build` checks the code and makes the
 
 ## Accessibility
 
-Text meets WCAG AA contrast. Everything you can drag also works with keys and buttons. Photos have descriptions, and you can write your own for the ones you add. Animations are skipped if your device is set to reduce motion. It has been checked with automated tools and by keyboard, but not yet with people who use screen readers.
+Because the app depends so heavily on dragging, I wanted to make sure that it wasn't the only way to use it, so everything you can drag also works with keys and buttons. Text meets WCAG AA contrast, photos have descriptions that you can write yourself for the ones you add, and animations are skipped if your device is set to reduce motion. Although it has been checked with automated tools and by keyboard, it hasn't yet been tested with people who use screen readers, which I see as the most important next step.
 
-## Design notes
+## Reflection
 
-**Kept from paper.** The edges of the board matter most. A board that never runs out of room doesn't make you choose, so this one is always 36 × 24 inches, and photos arrive at the size of a real print. Nothing goes on the board automatically.
+**What I kept from paper.** When I compared a physical board with a digital one, I realized that its edges matter more than its texture. A screen could scroll forever, but a board that never runs out of room never asks you to choose, so I kept every board at 36 × 24 inches and let photos arrive at the size of a real print.
 
-**Changed for the screen.** Anything can be undone, resized or moved without leaving a pinhole. Turning a photo over works better here than on a wall, because you can read the back without taking the board apart.
+**What I changed for the screen.** Some things work better digitally than they do on a wall. Turning a photo over is the clearest example, because on a real board you would have to unpin it to read the back, whereas here the writing stays hidden until you go looking for it, which makes looking back feel like a small discovery.
 
-**Lost along the way.** You can't feel the paper, and a digital board doesn't hang in a room where people notice it. The shadows, the lift when you pick something up and the pin landing a moment later are there to bring a little of that back.
+**What gets lost.** Even so, a digital board can't replace the feeling of paper, and it doesn't hang in a room where someone might notice it and ask about it. The shadows, the way an object lifts when you pick it up, and the pin that lands a moment after the photo are all attempts to bring some of that back, although I think of them as reminders of the real thing rather than replacements for it.
 
-**The hardest part was small screens.** A whole board on a phone leaves each photo about as wide as a thumb. On phones the memory box becomes a drawer, the tools sit at the bottom, and writing opens in a full-size box.
+**What was harder than expected.** Small screens were the biggest challenge, since fitting a whole board on a phone leaves each photo only about as wide as a thumb. Instead of shrinking the desktop layout, I had to rethink it: the memory box became a drawer, the tools moved to the bottom of the screen, and writing opens in a full-size box. Testing also showed me that a feature can look finished and still fail in ways that matter. For example, the app once said a board was saved even when saving had failed, which taught me that honest feedback is part of the design and not just a technical detail.
+
+**What I would do differently.** If I started again, I would design for phones and keyboards from the beginning, because adding them later meant going back over decisions that I thought were already settled.
 
 ## Known issues
 
